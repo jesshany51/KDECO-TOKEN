@@ -26,6 +26,19 @@ import { useToast } from "@/hooks/use-toast";
 import { UserPlus, Shield, User, Eye, EyeOff, Search, Trash2, Edit2, Users, ChevronDown } from "lucide-react";
 import { GRADES, GRADE_LABELS, Grade } from "@/lib/store";
 
+interface StudentForm {
+  name: string;
+  parent_email: string;
+  grade: Grade | "";
+}
+
+interface LeaderForm {
+  name: string;
+  username: string;
+  password: string;
+  assignedGrade: Grade | "ADMIN" | "";
+}
+
 export default function ManagePage() {
   const { isAdmin } = useAuth();
   const { students, addStudent, removeStudent } = useStudents();
@@ -35,9 +48,9 @@ export default function ManagePage() {
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [showAddLeader, setShowAddLeader] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  
-  const [studentForm, setStudentForm] = useState<{name: string, parent_email: string, grade: Grade | ""}>({ name: "", parent_email: "", grade: "" });
-  const [leaderForm, setLeaderForm] = useState<{name: string, username: string, password: string, assignedGrade: Grade | "ADMIN" | ""}>({ name: "", username: "", password: "", assignedGrade: "" });
+
+  const [studentForm, setStudentForm] = useState<StudentForm>({ name: "", parent_email: "", grade: "" });
+  const [leaderForm, setLeaderForm] = useState<LeaderForm>({ name: "", username: "", password: "", assignedGrade: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [studentSearch, setStudentSearch] = useState("");

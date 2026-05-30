@@ -1,0 +1,238 @@
+import { useEffect, useState, useMemo } from "react";
+import { Layout } from "@/components/layout";
+import { useStudents } from "@/hooks/use-students";
+import { useTransactions } from "@/hooks/use-transactions";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Search, User, Plus, Minus, History } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { format } from "date-fns";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Label } from "recharts";
+
+export default function LeaderDashboard() {
+  const { students, updateTokens } = useStudents();
+  const { transactions, addTransaction, getStudentTransactions } = useTransactions();
+  const { session } = useAuth();
+  const { toast } = useToast();
+
+  const [search, setSearch] = useState("");
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+
+  const [amount, setAmount] = useState<number | "">("");
+  const [reason, setReason] = useState("");
+
+  const [confirmSub, setConfirmSub] = useState<{ amount: number, reason: string } | null>(null);
+
+  const filteredStudents = students?.filter(s => s.name.toLowerCase().includes(search.toLowerCase())) || [];
+  const selectedStudent = selectedStudentId ? students?.find(s => s.id === selectedStudentId) : null;
+  const selectedStudentTxns = selectedStudentId ? getStudentTransactions(selectedStudentId) : [];
+
+  const todayTxns = transactions?.filter(t => new Date(t.timestamp).toDateString() === new Date().toDateString()) || [];
+  const tokensToday = todayTxns.reduce((acc, t) => acc + (t.amount > 0 ? t.amount : 0), 0);
+
+  const handleApplyTokens = (amt: number, rsn: string) => {
+    if (!selectedStudentId || !session?.leaderName || !rsn.trim()) return;
+
+    if (amt < 0) {
+      setConfirmSub({ amount: amt, reason: rsn });
+      return;
+    }
+
+    executeTokenChange(amt, rsn);
+  };
+
+  const executeTokenChange = (amt: number, rsn: string) => {
+    if (!selectedStudentId || !session?.leaderName) return;
+
+    updateTokens(selectedStudentId, amt);
+    addTransaction({
+      student_id: selectedStudentId,
+      amount: amt,
+      reason: rsn,
+      leader_name: session.leaderName
+    });
+
+    if (amt > 0) {
+      toast({ title: "Tokens Added", description: `Added ${amt} to ${selectedStudent?.name}`, className: "bg-green-900 border-green-800" });
+    } else {
+      toast({ title: "Tokens Deducted", description: `Deducted ${Math.abs(amt)} from ${selectedStudent?.name}`, variant: "destructive" });
+    }
+
+    setAmount("");
+    setReason("");
+    setConfirmSub(null);
+  };
+
+  return (
+    <Layout>
+      <div className="p-4 space-y-6">
+        <div className="grid grid-cols-2 gap-4">
+          <Card className="bg-primary/10 border-primary/20">
+            <CardContent className="p-4">
+              <div className="text-2xl font-bold text-primary">{students?.length || 0}</div>
+              <div className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Total Students</div>
+            </CardContent>
+          </Card>
+          <Card className="bg-primary/10 border-primary/20">
+            <CardContent className="p-4">
+              <div className="text-2xl font-bold text-primary">{tokensToday}</div>
+              <div className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Tokens Today</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="relative">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search students..." 
+            className="pl-9 bg-card border-border/50"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <div className="grid gap-3">
+          {filteredStudents.map(student => (
+            <Card key={student.id} className="cursor-pointer hover:bg-muted/50 transition-colors border-border/50" onClick={() => setSelectedStudentId(student.id)}>
+              <CardContent className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
+                    <User className="h-5 w-5 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <div className="font-semibold">{student.name}</div>
+                    <div className="text-xs text-muted-foreground">ID: {student.id}</div>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end">
+                  <div className="text-xl font-bold font-mono tracking-tighter text-primary">
+                    {student.current_tokens}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground font-semibold uppercase">Tokens</div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      <Dialog open={!!selectedStudentId} onOpenChange={(open) => !open && setSelectedStudentId(null)}>
+        <DialogContent className="max-w-[400px] w-[95%] p-0 overflow-hidden bg-background border-border">
+          {selectedStudent && (
+            <>
+              <DialogHeader className="p-6 bg-card border-b border-border/50">
+                <DialogTitle className="text-2xl">{selectedStudent.name}</DialogTitle>
+                <div className="flex items-baseline gap-2 mt-2">
+                  <span className="text-4xl font-bold text-primary tracking-tighter">{selectedStudent.current_tokens}</span>
+                  <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Tokens Available</span>
+                </div>
+              </DialogHeader>
+              
+              <div className="p-6 space-y-6">
+                <div className="space-y-3">
+                  <Label>Quick Add</Label>
+                  <div className="flex gap-2">
+                    {[1, 5, 10].map(val => (
+                      <Button key={val} variant="outline" className="flex-1 bg-green-500/10 hover:bg-green-500/20 text-green-500 border-green-500/20" onClick={() => { setAmount(val); if(!reason) setReason("Quick Add"); }}>
+                        +{val}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label>Quick Deduct</Label>
+                  <div className="flex gap-2">
+                    {[1, 5, 10].map(val => (
+                      <Button key={val} variant="outline" className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-500 border-red-500/20" onClick={() => { setAmount(-val); if(!reason) setReason("Quick Deduct"); }}>
+                        -{val}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Custom Amount</Label>
+                      <Input type="number" placeholder="0" value={amount} onChange={e => setAmount(parseInt(e.target.value) || "")} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Reason *</Label>
+                      <Input placeholder="Why?" value={reason} onChange={e => setReason(e.target.value)} />
+                    </div>
+                  </div>
+                  <Button 
+                    className="w-full" 
+                    disabled={!amount || !reason.trim() || amount === 0}
+                    onClick={() => handleApplyTokens(amount as number, reason)}
+                  >
+                    Apply Change
+                  </Button>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <Label className="flex items-center gap-2 mb-3 text-muted-foreground"><History className="w-4 h-4" /> Recent History</Label>
+                  <ScrollArea className="h-[150px]">
+                    <div className="space-y-3 pr-4">
+                      {selectedStudentTxns.slice(0, 5).map(txn => (
+                        <div key={txn.id} className="flex justify-between items-start text-sm">
+                          <div>
+                            <div className="font-medium">{txn.reason}</div>
+                            <div className="text-xs text-muted-foreground">{format(new Date(txn.timestamp), "MMM d, h:mm a")}</div>
+                          </div>
+                          <Badge variant={txn.amount > 0 ? "default" : "destructive"} className={txn.amount > 0 ? "bg-green-500/20 text-green-500 hover:bg-green-500/20" : ""}>
+                            {txn.amount > 0 ? "+" : ""}{txn.amount}
+                          </Badge>
+                        </div>
+                      ))}
+                      {selectedStudentTxns.length === 0 && (
+                        <div className="text-center text-muted-foreground text-sm py-4">No transactions yet</div>
+                      )}
+                    </div>
+                  </ScrollArea>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!confirmSub} onOpenChange={(open) => !open && setConfirmSub(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deduct Tokens?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You are about to deduct {Math.abs(confirmSub?.amount || 0)} tokens for "{confirmSub?.reason}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => confirmSub && executeTokenChange(confirmSub.amount, confirmSub.reason)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Deduct Tokens
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+    </Layout>
+  );
+}

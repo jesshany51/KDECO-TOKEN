@@ -1,0 +1,82 @@
+import { useEffect } from "react";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+import { initStore, useSession } from "@/lib/store";
+
+import Login from "@/pages/login";
+import LeaderDashboard from "@/pages/leader/dashboard";
+import LeaderTransactions from "@/pages/leader/transactions";
+import StudentDashboard from "@/pages/student/dashboard";
+
+const queryClient = new QueryClient();
+
+function ProtectedRoute({ component: Component, allowedRole }: { component: any, allowedRole: "leader" | "student" }) {
+  const [session] = useSession();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!session?.role) {
+      setLocation("/login");
+    } else if (session.role !== allowedRole) {
+      if (session.role === "student") setLocation("/student/dashboard");
+      else if (session.role === "leader") setLocation("/leader/dashboard");
+    }
+  }, [session?.role, allowedRole, setLocation]);
+
+  if (session?.role !== allowedRole) return null;
+
+  return <Component />;
+}
+
+function Router() {
+  const [session] = useSession();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (window.location.pathname === "/") {
+      if (session?.role === "leader") setLocation("/leader/dashboard");
+      else if (session?.role === "student") setLocation("/student/dashboard");
+      else setLocation("/login");
+    }
+  }, [session?.role, setLocation]);
+
+  return (
+    <Switch>
+      <Route path="/login" component={Login} />
+      <Route path="/leader/dashboard">
+        {() => <ProtectedRoute component={LeaderDashboard} allowedRole="leader" />}
+      </Route>
+      <Route path="/leader/transactions">
+        {() => <ProtectedRoute component={LeaderTransactions} allowedRole="leader" />}
+      </Route>
+      <Route path="/student/dashboard">
+        {() => <ProtectedRoute component={StudentDashboard} allowedRole="student" />}
+      </Route>
+      <Route path="/" component={() => null} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  useEffect(() => {
+    initStore();
+    document.documentElement.classList.add("dark");
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <Router />
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

@@ -42,7 +42,7 @@ interface LeaderForm {
 export default function ManagePage() {
   const { isAdmin } = useAuth();
   const { students, addStudent, removeStudent } = useStudents();
-  const { leaders, addLeader, updateLeaderGrade, usernameExists } = useLeaders();
+  const { leaders, addLeader, updateLeaderGrade, removeLeader, usernameExists } = useLeaders();
   const { toast } = useToast();
 
   const [showAddStudent, setShowAddStudent] = useState(false);
@@ -55,6 +55,7 @@ export default function ManagePage() {
 
   const [studentSearch, setStudentSearch] = useState("");
   const [confirmDeleteStudent, setConfirmDeleteStudent] = useState<string | null>(null);
+  const [confirmDeleteLeader, setConfirmDeleteLeader] = useState<string | null>(null);
 
   const [expandedGrade, setExpandedGrade] = useState<Grade | null>(null);
 
@@ -119,6 +120,16 @@ export default function ManagePage() {
       toast({ title: "Student Removed", description: `${student.name} has been removed.`, variant: "destructive" });
     }
     setConfirmDeleteStudent(null);
+  };
+
+  const handleDeleteLeader = () => {
+    if (!confirmDeleteLeader) return;
+    const leader = leaders.find(l => l.id === confirmDeleteLeader);
+    if (leader) {
+      removeLeader(leader.id);
+      toast({ title: "Leader Removed", description: `${leader.name}'s account has been deleted.`, variant: "destructive" });
+    }
+    setConfirmDeleteLeader(null);
   };
 
   const filteredAllStudents = students.filter(s => 
@@ -221,32 +232,44 @@ export default function ManagePage() {
                       ) : (
                         <Badge variant="outline" className="text-xs">{leader.assignedGrade ? GRADE_LABELS[leader.assignedGrade] : "No Class"}</Badge>
                       )}
-                      
-                      {!leader.isAdmin && (
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-                              <Edit2 className="w-3 h-3 mr-1" /> Edit Grade
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[200px] p-2">
-                            <Select 
-                              value={leader.assignedGrade || "none"} 
-                              onValueChange={(val) => updateLeaderGrade(leader.id, val === "none" ? undefined : val as Grade)}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Assign Grade" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="none">No Class Assigned</SelectItem>
-                                {GRADES.map(g => (
-                                  <SelectItem key={g} value={g}>{GRADE_LABELS[g]}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </PopoverContent>
-                        </Popover>
-                      )}
+                      <div className="flex items-center gap-1">
+                        {!leader.isAdmin && (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+                                <Edit2 className="w-3 h-3 mr-1" /> Grade
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[200px] p-2">
+                              <Select
+                                value={leader.assignedGrade || "none"}
+                                onValueChange={(val) => updateLeaderGrade(leader.id, val === "none" ? undefined : val as Grade)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Assign Grade" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">No Class Assigned</SelectItem>
+                                  {GRADES.map(g => (
+                                    <SelectItem key={g} value={g}>{GRADE_LABELS[g]}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </PopoverContent>
+                          </Popover>
+                        )}
+                        {!leader.isAdmin && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                            data-testid={`button-remove-leader-${leader.id}`}
+                            onClick={() => setConfirmDeleteLeader(leader.id)}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -435,6 +458,30 @@ export default function ManagePage() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteStudent} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Remove Student
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!confirmDeleteLeader} onOpenChange={(open) => !open && setConfirmDeleteLeader(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Leader?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {(() => {
+                const leader = leaders.find(l => l.id === confirmDeleteLeader);
+                return leader ? `Remove "${leader.name}" (@${leader.username})? They will no longer be able to sign in.` : "Remove this leader account?";
+              })()}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteLeader}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-remove-leader"
+            >
+              Remove Leader
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

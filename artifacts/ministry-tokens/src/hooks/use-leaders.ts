@@ -16,8 +16,14 @@ export function useLeaders() {
     setLeaders((leaders || []).map(l => l.id === leaderId ? { ...l, assignedGrade: grade } : l));
   };
 
-  const usernameExists = (username: string) =>
-    (leaders || []).some((l) => l.username.toLowerCase() === username.toLowerCase());
+  const removeLeader = (leaderId: string) => {
+    setLeaders((leaders || []).filter((l) => l.id !== leaderId));
+  };
 
-  return { leaders: leaders || [], addLeader, updateLeaderGrade, usernameExists };
+  const usernameExists = (username: string, excludeId?: string) =>
+    (leaders || []).some(
+      (l) => l.username.toLowerCase() === username.toLowerCase() && l.id !== excludeId
+    );
+
+  return { leaders: leaders || [], addLeader, updateLeaderGrade, removeLeader, usernameExists };
 }

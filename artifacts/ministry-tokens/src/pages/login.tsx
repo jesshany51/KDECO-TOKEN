@@ -50,7 +50,12 @@ export default function Login() {
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold tracking-tight">MinistryTokens</CardTitle>
+          <div className="flex justify-center mb-2">
+            <div className="bg-white rounded-full p-2 shadow-lg">
+              <img src="/kdec-logo.png" alt="KDEC Children's Ministry" className="h-24 w-24 object-contain" />
+            </div>
+          </div>
+          <CardTitle className="text-xl font-bold tracking-tight leading-tight">KDEC Children's Ministry</CardTitle>
           <CardDescription>Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent>

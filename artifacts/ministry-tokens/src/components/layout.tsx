@@ -18,10 +18,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="w-full max-w-[430px] flex flex-col min-h-[100dvh] border-x border-border/50 relative">
         <header className="flex items-center justify-between px-4 py-4 border-b border-border/50 bg-card">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center font-bold text-primary-foreground">
-              M
+            <div className="bg-white rounded-full p-0.5 flex-shrink-0">
+              <img src="/kdec-logo.png" alt="KDEC" className="h-7 w-7 object-contain" />
             </div>
-            <span className="font-semibold tracking-tight">MinistryTokens</span>
+            <span className="font-semibold tracking-tight text-sm leading-tight">KDEC Children's Ministry</span>
           </div>
           {session?.role && (
             <Button variant="ghost" size="icon" onClick={handleLogout} data-testid="button-logout">

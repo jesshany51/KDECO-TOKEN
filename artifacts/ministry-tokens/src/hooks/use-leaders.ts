@@ -12,8 +12,12 @@ export function useLeaders() {
     return newLeader;
   };
 
+  const updateLeaderGrade = (leaderId: string, grade: Leader["assignedGrade"]) => {
+    setLeaders((leaders || []).map(l => l.id === leaderId ? { ...l, assignedGrade: grade } : l));
+  };
+
   const usernameExists = (username: string) =>
     (leaders || []).some((l) => l.username.toLowerCase() === username.toLowerCase());
 
-  return { leaders: leaders || [], addLeader, usernameExists };
+  return { leaders: leaders || [], addLeader, updateLeaderGrade, usernameExists };
 }

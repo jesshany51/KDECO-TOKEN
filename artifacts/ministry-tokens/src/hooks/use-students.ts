@@ -12,6 +12,10 @@ export function useStudents() {
     setStudents(updated);
   };
 
+  const removeStudent = (id: string) => {
+    setStudents((students || []).filter(s => s.id !== id));
+  };
+
   const addStudent = (data: Omit<Student, "id" | "registration_date">) => {
     const newStudent: Student = {
       ...data,
@@ -22,5 +26,5 @@ export function useStudents() {
     return newStudent;
   };
 
-  return { students: students || [], getStudent, updateTokens, addStudent };
+  return { students: students || [], getStudent, updateTokens, removeStudent, addStudent };
 }

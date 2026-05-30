@@ -10,6 +10,7 @@ import Login from "@/pages/login";
 import LeaderDashboard from "@/pages/leader/dashboard";
 import LeaderTransactions from "@/pages/leader/transactions";
 import ManagePage from "@/pages/leader/manage";
+import AttendancePage from "@/pages/leader/attendance";
 import StudentDashboard from "@/pages/student/dashboard";
 
 const queryClient = new QueryClient();
@@ -52,6 +53,9 @@ function Router() {
       </Route>
       <Route path="/leader/transactions">
         {() => <ProtectedRoute component={LeaderTransactions} allowedRole="leader" />}
+      </Route>
+      <Route path="/leader/attendance">
+        {() => <ProtectedRoute component={AttendancePage} allowedRole="leader" />}
       </Route>
       <Route path="/leader/manage">
         {() => <ProtectedRoute component={ManagePage} allowedRole="leader" />}

@@ -34,5 +34,7 @@ export function useAuth() {
     (l) => l.id === session.leaderId && l.isAdmin
   );
 
-  return { session, loginLeader, loginStudent, logout, isAdmin };
+  const assignedGrade = isAdmin ? undefined : (leaders || []).find(l => l.id === session?.leaderId)?.assignedGrade;
+
+  return { session, loginLeader, loginStudent, logout, isAdmin, assignedGrade };
 }

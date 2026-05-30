@@ -9,32 +9,48 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { UserPlus, Shield, User, Eye, EyeOff } from "lucide-react";
-import { useLocation } from "wouter";
+import { UserPlus, Shield, User, Eye, EyeOff, Search, Trash2, Edit2, Users, ChevronDown } from "lucide-react";
+import { GRADES, GRADE_LABELS, Grade } from "@/lib/store";
 
 export default function ManagePage() {
   const { isAdmin } = useAuth();
-  const [, setLocation] = useLocation();
-  const { students, addStudent } = useStudents();
-  const { leaders, addLeader, usernameExists } = useLeaders();
+  const { students, addStudent, removeStudent } = useStudents();
+  const { leaders, addLeader, updateLeaderGrade, usernameExists } = useLeaders();
   const { toast } = useToast();
 
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [showAddLeader, setShowAddLeader] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
-  const [studentForm, setStudentForm] = useState({ name: "", parent_email: "" });
-  const [leaderForm, setLeaderForm] = useState({ name: "", username: "", password: "" });
+  
+  const [studentForm, setStudentForm] = useState<{name: string, parent_email: string, grade: Grade | ""}>({ name: "", parent_email: "", grade: "" });
+  const [leaderForm, setLeaderForm] = useState<{name: string, username: string, password: string, assignedGrade: Grade | "ADMIN" | ""}>({ name: "", username: "", password: "", assignedGrade: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const [studentSearch, setStudentSearch] = useState("");
+  const [confirmDeleteStudent, setConfirmDeleteStudent] = useState<string | null>(null);
+
+  const [expandedGrade, setExpandedGrade] = useState<Grade | null>(null);
 
   if (!isAdmin) {
     return (
       <Layout>
-        <div className="p-8 text-center text-muted-foreground">
-          <Shield className="w-12 h-12 mx-auto mb-4 opacity-30" />
-          <p className="font-semibold">Admin access only</p>
+        <div className="p-8 text-center text-muted-foreground h-full flex flex-col items-center justify-center mt-20">
+          <Shield className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
+          <p className="font-semibold text-lg">Admin access only</p>
         </div>
       </Layout>
     );
@@ -44,11 +60,17 @@ export default function ManagePage() {
     const errs: Record<string, string> = {};
     if (!studentForm.name.trim()) errs.name = "Name is required";
     if (!studentForm.parent_email.trim()) errs.parent_email = "Parent email is required";
+    if (!studentForm.grade) errs.grade = "Grade is required";
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
-    addStudent({ name: studentForm.name.trim(), parent_email: studentForm.parent_email.trim(), current_tokens: 0 });
-    toast({ title: "Student Added", description: `${studentForm.name} has been enrolled.`, className: "bg-green-900 border-green-800" });
-    setStudentForm({ name: "", parent_email: "" });
+    addStudent({ 
+      name: studentForm.name.trim(), 
+      parent_email: studentForm.parent_email.trim(), 
+      current_tokens: 0,
+      grade: studentForm.grade as Grade
+    });
+    toast({ title: "Student Added", description: `${studentForm.name} has been enrolled in ${GRADE_LABELS[studentForm.grade as Grade]}.`, className: "bg-green-900 border-green-800" });
+    setStudentForm({ name: "", parent_email: "", grade: "" });
     setErrors({});
     setShowAddStudent(false);
   };
@@ -58,95 +80,213 @@ export default function ManagePage() {
     if (!leaderForm.name.trim()) errs.lname = "Name is required";
     if (!leaderForm.username.trim()) errs.username = "Username is required";
     if (!leaderForm.password.trim()) errs.password = "Password is required";
+    if (!leaderForm.assignedGrade) errs.assignedGrade = "Class assignment is required";
     if (leaderForm.password.length < 4) errs.password = "Password must be at least 4 characters";
     if (usernameExists(leaderForm.username)) errs.username = "Username already taken";
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
-    addLeader({ name: leaderForm.name.trim(), username: leaderForm.username.trim(), password: leaderForm.password });
+    addLeader({ 
+      name: leaderForm.name.trim(), 
+      username: leaderForm.username.trim(), 
+      password: leaderForm.password,
+      isAdmin: leaderForm.assignedGrade === "ADMIN",
+      assignedGrade: leaderForm.assignedGrade === "ADMIN" ? undefined : (leaderForm.assignedGrade as Grade)
+    });
     toast({ title: "Leader Account Created", description: `${leaderForm.name} can now sign in.`, className: "bg-green-900 border-green-800" });
-    setLeaderForm({ name: "", username: "", password: "" });
+    setLeaderForm({ name: "", username: "", password: "", assignedGrade: "" });
     setErrors({});
     setShowAddLeader(false);
   };
+
+  const handleDeleteStudent = () => {
+    if (!confirmDeleteStudent) return;
+    const student = students.find(s => s.id === confirmDeleteStudent);
+    if (student) {
+      removeStudent(student.id);
+      toast({ title: "Student Removed", description: `${student.name} has been removed.`, variant: "destructive" });
+    }
+    setConfirmDeleteStudent(null);
+  };
+
+  const filteredAllStudents = students.filter(s => 
+    s.name.toLowerCase().includes(studentSearch.toLowerCase()) || 
+    s.id.toLowerCase().includes(studentSearch.toLowerCase())
+  );
 
   return (
     <Layout>
       <div className="p-4 space-y-6">
         <div>
-          <h1 className="text-xl font-bold">Manage</h1>
-          <p className="text-sm text-muted-foreground">Admin-only account management</p>
+          <h1 className="text-xl font-bold">Admin Panel</h1>
+          <p className="text-sm text-muted-foreground">Manage leaders, classes, and students</p>
         </div>
 
-        {/* Leaders section */}
-        <Card className="border-border/50">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Shield className="w-4 h-4 text-primary" />
-                Leaders
-                <Badge variant="secondary" className="text-xs">{leaders.length}</Badge>
-              </CardTitle>
+        <Tabs defaultValue="classes" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="classes">Classes</TabsTrigger>
+            <TabsTrigger value="leaders">Leaders</TabsTrigger>
+            <TabsTrigger value="students">Students</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="classes" className="space-y-4 pt-4">
+            <div className="grid grid-cols-2 gap-3">
+              {GRADES.map((grade) => {
+                const gradeStudents = students.filter(s => s.grade === grade);
+                const assignedLeader = leaders.find(l => l.assignedGrade === grade && !l.isAdmin);
+                const isExpanded = expandedGrade === grade;
+
+                return (
+                  <Card key={grade} className={`border-border/50 overflow-hidden transition-all ${isExpanded ? "col-span-2 ring-1 ring-primary" : ""}`}>
+                    <CardHeader 
+                      className={`p-4 cursor-pointer ${isExpanded ? "bg-muted/30" : "hover:bg-muted/30"}`}
+                      onClick={() => setExpandedGrade(isExpanded ? null : grade)}
+                    >
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-base">{GRADE_LABELS[grade]}</CardTitle>
+                        <Badge variant="secondary" className="text-xs">{gradeStudents.length} <Users className="w-3 h-3 ml-1" /></Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                        <Shield className="w-3 h-3" />
+                        {assignedLeader ? assignedLeader.name : "No Leader"}
+                      </div>
+                    </CardHeader>
+                    {isExpanded && (
+                      <CardContent className="p-4 pt-0 border-t border-border/50">
+                        <div className="space-y-3 mt-4">
+                          {gradeStudents.map(student => (
+                            <div key={student.id} className="flex items-center justify-between text-sm py-1 border-b border-border/30 last:border-0">
+                              <span>{student.name}</span>
+                              <span className="font-mono text-primary font-bold">{student.current_tokens} t</span>
+                            </div>
+                          ))}
+                          {gradeStudents.length === 0 && (
+                            <div className="text-center text-muted-foreground text-xs py-4">No students in this class.</div>
+                          )}
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="w-full mt-2"
+                            onClick={() => {
+                              setStudentForm({ ...studentForm, grade });
+                              setShowAddStudent(true);
+                            }}
+                          >
+                            <UserPlus className="w-4 h-4 mr-2" /> Add Student to Class
+                          </Button>
+                        </div>
+                      </CardContent>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="leaders" className="space-y-4 pt-4">
+            <div className="flex justify-end">
               <Button size="sm" onClick={() => { setShowAddLeader(true); setErrors({}); }}>
                 <UserPlus className="w-4 h-4 mr-1" /> Add Leader
               </Button>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-2 pt-0">
-            {leaders.map((leader) => (
-              <div key={leader.id} className="flex items-center justify-between py-2 border-b border-border/30 last:border-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-                    <Shield className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-sm">{leader.name}</div>
-                    <div className="text-xs text-muted-foreground">@{leader.username}</div>
-                  </div>
-                </div>
-                {leader.isAdmin && (
-                  <Badge className="text-[10px] bg-primary/20 text-primary hover:bg-primary/20 border-primary/20">Admin</Badge>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+            
+            <div className="space-y-3">
+              {leaders.map((leader) => (
+                <Card key={leader.id} className="border-border/50">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                        <Shield className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <div className="font-medium">{leader.name}</div>
+                        <div className="text-xs text-muted-foreground">@{leader.username}</div>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      {leader.isAdmin ? (
+                        <Badge className="bg-primary/20 text-primary hover:bg-primary/20 border-primary/20">Admin</Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-xs">{leader.assignedGrade ? GRADE_LABELS[leader.assignedGrade] : "No Class"}</Badge>
+                      )}
+                      
+                      {!leader.isAdmin && (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+                              <Edit2 className="w-3 h-3 mr-1" /> Edit Grade
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[200px] p-2">
+                            <Select 
+                              value={leader.assignedGrade || "none"} 
+                              onValueChange={(val) => updateLeaderGrade(leader.id, val === "none" ? undefined : val as Grade)}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Assign Grade" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">No Class Assigned</SelectItem>
+                                {GRADES.map(g => (
+                                  <SelectItem key={g} value={g}>{GRADE_LABELS[g]}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
 
-        <Separator />
+          <TabsContent value="students" className="space-y-4 pt-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search all students by name or ID..." 
+                className="pl-9 bg-card border-border/50"
+                value={studentSearch}
+                onChange={(e) => setStudentSearch(e.target.value)}
+              />
+            </div>
 
-        {/* Students section */}
-        <Card className="border-border/50">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <User className="w-4 h-4 text-primary" />
-                Students
-                <Badge variant="secondary" className="text-xs">{students.length}</Badge>
-              </CardTitle>
-              <Button size="sm" onClick={() => { setShowAddStudent(true); setErrors({}); }}>
-                <UserPlus className="w-4 h-4 mr-1" /> Add Student
+            <div className="space-y-3">
+              {filteredAllStudents.map(student => (
+                <Card key={student.id} className="border-border/50">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div>
+                      <div className="font-medium flex items-center gap-2">
+                        {student.name}
+                        {student.grade && <Badge variant="secondary" className="text-[10px] h-4">{student.grade}</Badge>}
+                      </div>
+                      <div className="text-xs text-muted-foreground font-mono mt-1">ID: {student.id}</div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-right">
+                        <div className="font-bold text-primary font-mono">{student.current_tokens}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase">Tokens</div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => setConfirmDeleteStudent(student.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {filteredAllStudents.length === 0 && (
+                <div className="text-center py-8 text-muted-foreground">No students found.</div>
+              )}
+            </div>
+            
+            <div className="fixed bottom-24 right-4 z-10">
+              <Button size="icon" className="w-14 h-14 rounded-full shadow-lg" onClick={() => setShowAddStudent(true)}>
+                <UserPlus className="w-6 h-6" />
               </Button>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-2 pt-0">
-            {students.map((student) => (
-              <div key={student.id} className="flex items-center justify-between py-2 border-b border-border/30 last:border-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                    <User className="w-4 h-4 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-sm">{student.name}</div>
-                    <div className="text-xs text-muted-foreground">{student.parent_email}</div>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="font-bold text-primary font-mono">{student.current_tokens}</div>
-                  <div className="text-[10px] text-muted-foreground uppercase">tokens</div>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Add Student Dialog */}
@@ -160,7 +300,6 @@ export default function ManagePage() {
               <Label htmlFor="s-name">Full Name</Label>
               <Input
                 id="s-name"
-                data-testid="input-student-name"
                 placeholder="e.g. John Smith"
                 value={studentForm.name}
                 onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })}
@@ -171,7 +310,6 @@ export default function ManagePage() {
               <Label htmlFor="s-email">Parent Email</Label>
               <Input
                 id="s-email"
-                data-testid="input-student-email"
                 type="email"
                 placeholder="parent@email.com"
                 value={studentForm.parent_email}
@@ -179,9 +317,23 @@ export default function ManagePage() {
               />
               {errors.parent_email && <p className="text-xs text-destructive">{errors.parent_email}</p>}
             </div>
+            <div className="space-y-2">
+              <Label>Assigned Class</Label>
+              <Select value={studentForm.grade} onValueChange={(val) => setStudentForm({ ...studentForm, grade: val as Grade })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Class" />
+                </SelectTrigger>
+                <SelectContent>
+                  {GRADES.map(g => (
+                    <SelectItem key={g} value={g}>{GRADE_LABELS[g]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.grade && <p className="text-xs text-destructive">{errors.grade}</p>}
+            </div>
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowAddStudent(false)}>Cancel</Button>
-              <Button className="flex-1" data-testid="button-add-student" onClick={handleAddStudent}>Add Student</Button>
+              <Button className="flex-1" onClick={handleAddStudent}>Add Student</Button>
             </div>
           </div>
         </DialogContent>
@@ -198,7 +350,6 @@ export default function ManagePage() {
               <Label htmlFor="l-name">Full Name</Label>
               <Input
                 id="l-name"
-                data-testid="input-leader-name"
                 placeholder="e.g. Pastor John"
                 value={leaderForm.name}
                 onChange={(e) => setLeaderForm({ ...leaderForm, name: e.target.value })}
@@ -209,7 +360,6 @@ export default function ManagePage() {
               <Label htmlFor="l-username">Username</Label>
               <Input
                 id="l-username"
-                data-testid="input-leader-username"
                 placeholder="e.g. john_pastor"
                 value={leaderForm.username}
                 onChange={(e) => setLeaderForm({ ...leaderForm, username: e.target.value })}
@@ -221,7 +371,6 @@ export default function ManagePage() {
               <div className="relative">
                 <Input
                   id="l-password"
-                  data-testid="input-leader-password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Min 4 characters"
                   value={leaderForm.password}
@@ -238,13 +387,46 @@ export default function ManagePage() {
               </div>
               {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
             </div>
+            <div className="space-y-2">
+              <Label>Assigned Role / Class</Label>
+              <Select value={leaderForm.assignedGrade} onValueChange={(val) => setLeaderForm({ ...leaderForm, assignedGrade: val as any })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ADMIN" className="font-bold text-primary">Admin - Full Access</SelectItem>
+                  {GRADES.map(g => (
+                    <SelectItem key={g} value={g}>{GRADE_LABELS[g]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.assignedGrade && <p className="text-xs text-destructive">{errors.assignedGrade}</p>}
+            </div>
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowAddLeader(false)}>Cancel</Button>
-              <Button className="flex-1" data-testid="button-add-leader" onClick={handleAddLeader}>Create Account</Button>
+              <Button className="flex-1" onClick={handleAddLeader}>Create Account</Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!confirmDeleteStudent} onOpenChange={(open) => !open && setConfirmDeleteStudent(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Student?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to remove this student? This action cannot be undone and will delete their token balance.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteStudent} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Remove Student
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
     </Layout>
   );
 }

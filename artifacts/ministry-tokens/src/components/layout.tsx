@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Link, useLocation } from "wouter";
-import { LogOut, Home, List, Settings } from "lucide-react";
+import { LogOut, Home, List, Settings, CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -39,6 +39,10 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link href="/leader/dashboard" className="flex-1 flex flex-col items-center py-3 gap-1 text-muted-foreground hover:text-foreground">
               <Home className="w-5 h-5" />
               <span className="text-[10px] font-medium">Roster</span>
+            </Link>
+            <Link href="/leader/attendance" className="flex-1 flex flex-col items-center py-3 gap-1 text-muted-foreground hover:text-foreground">
+              <CalendarCheck className="w-5 h-5" />
+              <span className="text-[10px] font-medium">Attendance</span>
             </Link>
             <Link href="/leader/transactions" className="flex-1 flex flex-col items-center py-3 gap-1 text-muted-foreground hover:text-foreground">
               <List className="w-5 h-5" />

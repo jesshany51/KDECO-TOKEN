@@ -1,11 +1,35 @@
 import { useState, useEffect } from "react";
 
+export type Grade = "KG1" | "KG2" | "G1A" | "G1B" | "G2A" | "G2B" | "G3A" | "G3B" | "G4A" | "G4B" | "G5A" | "G5B" | "G6A" | "G6B";
+
+export const GRADES: Grade[] = ["KG1", "KG2", "G1A", "G1B", "G2A", "G2B", "G3A", "G3B", "G4A", "G4B", "G5A", "G5B", "G6A", "G6B"];
+
+export const GRADE_LABELS: Record<Grade, string> = {
+  KG1: "Kindergarten 1", KG2: "Kindergarten 2",
+  G1A: "Grade 1 - A", G1B: "Grade 1 - B",
+  G2A: "Grade 2 - A", G2B: "Grade 2 - B",
+  G3A: "Grade 3 - A", G3B: "Grade 3 - B",
+  G4A: "Grade 4 - A", G4B: "Grade 4 - B",
+  G5A: "Grade 5 - A", G5B: "Grade 5 - B",
+  G6A: "Grade 6 - A", G6B: "Grade 6 - B",
+};
+
+export interface AttendanceRecord {
+  id: string;
+  student_id: string;
+  date: string; // "YYYY-MM-DD"
+  present: boolean;
+  recorded_by: string; // leader name
+  timestamp: string; // ISO datetime
+}
+
 export interface Student {
   id: string;
   name: string;
   current_tokens: number;
   registration_date: string;
   parent_email: string;
+  grade: Grade;
 }
 
 export interface Transaction {
@@ -23,6 +47,7 @@ export interface Leader {
   username: string;
   password: string;
   isAdmin?: boolean;
+  assignedGrade?: Grade;
 }
 
 export interface Session {
@@ -36,20 +61,21 @@ const STUDENTS_KEY = "ministry_students";
 const TRANSACTIONS_KEY = "ministry_transactions";
 const SESSION_KEY = "ministry_session";
 const LEADERS_KEY = "ministry_leaders";
+const ATTENDANCE_KEY = "ministry_attendance";
 
 const seedLeaders: Leader[] = [
-  { id: "leader1", name: "Pastor James", username: "james", password: "pastor123" },
-  { id: "leader2", name: "Sister Mary", username: "mary", password: "grace456" },
+  { id: "leader1", name: "Pastor James", username: "james", password: "pastor123", assignedGrade: "G1A" },
+  { id: "leader2", name: "Sister Mary", username: "mary", password: "grace456", assignedGrade: "G2A" },
   { id: "leader3", name: "Admin", username: "Admin17", password: "171312", isAdmin: true },
 ];
 
 const seedStudents: Student[] = [
-  { id: "s1", name: "Noah Carter", current_tokens: 350, registration_date: new Date().toISOString(), parent_email: "p1@example.com" },
-  { id: "s2", name: "Emma Smith", current_tokens: 45, registration_date: new Date().toISOString(), parent_email: "p2@example.com" },
-  { id: "s3", name: "Liam Johnson", current_tokens: 120, registration_date: new Date().toISOString(), parent_email: "p3@example.com" },
-  { id: "s4", name: "Olivia Davis", current_tokens: 500, registration_date: new Date().toISOString(), parent_email: "p4@example.com" },
-  { id: "s5", name: "Elijah Wilson", current_tokens: 10, registration_date: new Date().toISOString(), parent_email: "p5@example.com" },
-  { id: "s6", name: "Ava Taylor", current_tokens: 210, registration_date: new Date().toISOString(), parent_email: "p6@example.com" },
+  { id: "s1", name: "Noah Carter", current_tokens: 350, registration_date: new Date().toISOString(), parent_email: "p1@example.com", grade: "G1A" },
+  { id: "s2", name: "Emma Smith", current_tokens: 45, registration_date: new Date().toISOString(), parent_email: "p2@example.com", grade: "G2A" },
+  { id: "s3", name: "Liam Johnson", current_tokens: 120, registration_date: new Date().toISOString(), parent_email: "p3@example.com", grade: "KG1" },
+  { id: "s4", name: "Olivia Davis", current_tokens: 500, registration_date: new Date().toISOString(), parent_email: "p4@example.com", grade: "G3A" },
+  { id: "s5", name: "Elijah Wilson", current_tokens: 10, registration_date: new Date().toISOString(), parent_email: "p5@example.com", grade: "G1A" },
+  { id: "s6", name: "Ava Taylor", current_tokens: 210, registration_date: new Date().toISOString(), parent_email: "p6@example.com", grade: "G2A" },
 ];
 
 const seedTransactions: Transaction[] = [
@@ -64,6 +90,7 @@ const TEST_STUDENT: Student = {
   current_tokens: 100,
   registration_date: new Date().toISOString(),
   parent_email: "test@example.com",
+  grade: "G4A",
 };
 
 export function initStore() {
@@ -75,6 +102,9 @@ export function initStore() {
   }
   if (!localStorage.getItem(SESSION_KEY)) {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ role: null }));
+  }
+  if (!localStorage.getItem(ATTENDANCE_KEY)) {
+    localStorage.setItem(ATTENDANCE_KEY, JSON.stringify([]));
   }
   // Seed leaders into LocalStorage if not present
   if (!localStorage.getItem(LEADERS_KEY)) {
@@ -91,10 +121,23 @@ export function initStore() {
     }
     if (changed) localStorage.setItem(LEADERS_KEY, JSON.stringify(existingLeaders));
   }
-  // Always ensure the test student exists
+  
+  // Ensure existing students have grades and TEST_STUDENT exists
   const existing: Student[] = JSON.parse(localStorage.getItem(STUDENTS_KEY) || "[]");
-  if (!existing.find((s) => s.id === TEST_STUDENT.id)) {
-    localStorage.setItem(STUDENTS_KEY, JSON.stringify([...existing, TEST_STUDENT]));
+  let studentsChanged = false;
+  const migratedStudents = existing.map(s => {
+    if (!s.grade) {
+      studentsChanged = true;
+      return { ...s, grade: "G1A" as Grade };
+    }
+    return s;
+  });
+  if (!migratedStudents.find((s) => s.id === TEST_STUDENT.id)) {
+    migratedStudents.push(TEST_STUDENT);
+    studentsChanged = true;
+  }
+  if (studentsChanged) {
+    localStorage.setItem(STUDENTS_KEY, JSON.stringify(migratedStudents));
   }
 }
 
@@ -138,3 +181,8 @@ export function useTransactionsStore() {
 export function useLeadersStore() {
   return useStore<Leader[]>(LEADERS_KEY);
 }
+
+export function useAttendanceStore() {
+  return useStore<AttendanceRecord[]>(ATTENDANCE_KEY);
+}
+

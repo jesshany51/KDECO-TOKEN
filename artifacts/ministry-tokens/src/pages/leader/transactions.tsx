@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Layout } from "@/components/layout";
 import { useTransactions } from "@/hooks/use-transactions";
 import { useStudents } from "@/hooks/use-students";
+import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
@@ -11,9 +12,13 @@ import { format } from "date-fns";
 export default function LeaderTransactions() {
   const { transactions } = useTransactions();
   const { students } = useStudents();
+  const { isAdmin, assignedGrade } = useAuth();
   const [search, setSearch] = useState("");
 
-  const enrichedTxns = transactions?.map(t => ({
+  const viewableStudents = isAdmin ? students : students?.filter(s => s.grade === assignedGrade) || [];
+  const viewableStudentIds = new Set(viewableStudents.map(s => s.id));
+
+  const enrichedTxns = transactions?.filter(t => viewableStudentIds.has(t.student_id)).map(t => ({
     ...t,
     studentName: students?.find(s => s.id === t.student_id)?.name || "Unknown"
   })) || [];

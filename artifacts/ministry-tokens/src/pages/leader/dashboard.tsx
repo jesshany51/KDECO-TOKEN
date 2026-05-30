@@ -4,7 +4,7 @@ import { useStudents } from "@/hooks/use-students";
 import { useTransactions } from "@/hooks/use-transactions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Search, User, Plus, Minus, History } from "lucide-react";
+import { Search, User, Plus, Minus, History, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
+import { GRADE_LABELS } from "@/lib/store";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +29,7 @@ import { Label } from "@/components/ui/label";
 export default function LeaderDashboard() {
   const { students, updateTokens } = useStudents();
   const { transactions, addTransaction, getStudentTransactions } = useTransactions();
-  const { session } = useAuth();
+  const { session, isAdmin, assignedGrade } = useAuth();
   const { toast } = useToast();
 
   const [search, setSearch] = useState("");
@@ -39,12 +40,16 @@ export default function LeaderDashboard() {
 
   const [confirmSub, setConfirmSub] = useState<{ amount: number, reason: string } | null>(null);
 
-  const filteredStudents = students?.filter(s => s.name.toLowerCase().includes(search.toLowerCase())) || [];
+  const viewableStudents = isAdmin ? students : students?.filter(s => s.grade === assignedGrade) || [];
+  const filteredStudents = viewableStudents.filter(s => s.name.toLowerCase().includes(search.toLowerCase())) || [];
+  
   const selectedStudent = selectedStudentId ? students?.find(s => s.id === selectedStudentId) : null;
   const selectedStudentTxns = selectedStudentId ? getStudentTransactions(selectedStudentId) : [];
 
   const todayTxns = transactions?.filter(t => new Date(t.timestamp).toDateString() === new Date().toDateString()) || [];
-  const tokensToday = todayTxns.reduce((acc, t) => acc + (t.amount > 0 ? t.amount : 0), 0);
+  // only count transactions for viewable students
+  const viewableTodayTxns = todayTxns.filter(t => viewableStudents.some(s => s.id === t.student_id));
+  const tokensToday = viewableTodayTxns.reduce((acc, t) => acc + (t.amount > 0 ? t.amount : 0), 0);
 
   const handleApplyTokens = (amt: number, rsn: string) => {
     if (!selectedStudentId || !session?.leaderName || !rsn.trim()) return;
@@ -79,13 +84,32 @@ export default function LeaderDashboard() {
     setConfirmSub(null);
   };
 
+  if (!isAdmin && !assignedGrade) {
+    return (
+      <Layout>
+        <div className="p-8 flex flex-col items-center justify-center text-center text-muted-foreground h-full mt-20">
+          <ShieldAlert className="w-16 h-16 mb-4 text-muted-foreground/30" />
+          <h2 className="text-xl font-bold text-foreground mb-2">No Class Assigned</h2>
+          <p>You have not been assigned to a class yet.<br/>Please contact an administrator.</p>
+        </div>
+      </Layout>
+    );
+  }
+
   return (
     <Layout>
       <div className="p-4 space-y-6">
+        <div>
+          <h1 className="text-xl font-bold">Class Roster</h1>
+          <p className="text-sm text-muted-foreground">
+            {isAdmin ? "All Classes (Admin)" : (assignedGrade ? GRADE_LABELS[assignedGrade] : "No Class")}
+          </p>
+        </div>
+
         <div className="grid grid-cols-2 gap-4">
           <Card className="bg-primary/10 border-primary/20">
             <CardContent className="p-4">
-              <div className="text-2xl font-bold text-primary">{students?.length || 0}</div>
+              <div className="text-2xl font-bold text-primary">{viewableStudents.length}</div>
               <div className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Total Students</div>
             </CardContent>
           </Card>
@@ -117,7 +141,7 @@ export default function LeaderDashboard() {
                   </div>
                   <div>
                     <div className="font-semibold">{student.name}</div>
-                    <div className="text-xs text-muted-foreground">ID: {student.id}</div>
+                    <div className="text-xs text-muted-foreground">{isAdmin && student.grade ? GRADE_LABELS[student.grade] : `ID: ${student.id}`}</div>
                   </div>
                 </div>
                 <div className="flex flex-col items-end">
@@ -138,6 +162,7 @@ export default function LeaderDashboard() {
             <>
               <DialogHeader className="p-6 bg-card border-b border-border/50">
                 <DialogTitle className="text-2xl">{selectedStudent.name}</DialogTitle>
+                <div className="text-sm text-muted-foreground">{selectedStudent.grade ? GRADE_LABELS[selectedStudent.grade] : ""}</div>
                 <div className="flex items-baseline gap-2 mt-2">
                   <span className="text-4xl font-bold text-primary tracking-tighter">{selectedStudent.current_tokens}</span>
                   <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Tokens Available</span>

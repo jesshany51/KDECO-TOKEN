@@ -6,8 +6,6 @@ export interface Student {
   current_tokens: number;
   registration_date: string;
   parent_email: string;
-  username?: string;
-  password?: string;
 }
 
 export interface Transaction {
@@ -17,6 +15,14 @@ export interface Transaction {
   reason: string;
   timestamp: string;
   leader_name: string;
+}
+
+export interface Leader {
+  id: string;
+  name: string;
+  username: string;
+  password: string;
+  isAdmin?: boolean;
 }
 
 export interface Session {
@@ -29,11 +35,12 @@ export interface Session {
 const STUDENTS_KEY = "ministry_students";
 const TRANSACTIONS_KEY = "ministry_transactions";
 const SESSION_KEY = "ministry_session";
+const LEADERS_KEY = "ministry_leaders";
 
-export const hardcodedLeaders = [
+const seedLeaders: Leader[] = [
   { id: "leader1", name: "Pastor James", username: "james", password: "pastor123" },
   { id: "leader2", name: "Sister Mary", username: "mary", password: "grace456" },
-  { id: "leader3", name: "Admin", username: "Admin17", password: "171312" },
+  { id: "leader3", name: "Admin", username: "Admin17", password: "171312", isAdmin: true },
 ];
 
 const seedStudents: Student[] = [
@@ -68,6 +75,21 @@ export function initStore() {
   }
   if (!localStorage.getItem(SESSION_KEY)) {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ role: null }));
+  }
+  // Seed leaders into LocalStorage if not present
+  if (!localStorage.getItem(LEADERS_KEY)) {
+    localStorage.setItem(LEADERS_KEY, JSON.stringify(seedLeaders));
+  } else {
+    // Always ensure seed leaders exist (e.g. Admin17 always present)
+    const existingLeaders: Leader[] = JSON.parse(localStorage.getItem(LEADERS_KEY) || "[]");
+    let changed = false;
+    for (const seed of seedLeaders) {
+      if (!existingLeaders.find((l) => l.id === seed.id)) {
+        existingLeaders.push(seed);
+        changed = true;
+      }
+    }
+    if (changed) localStorage.setItem(LEADERS_KEY, JSON.stringify(existingLeaders));
   }
   // Always ensure the test student exists
   const existing: Student[] = JSON.parse(localStorage.getItem(STUDENTS_KEY) || "[]");
@@ -111,4 +133,8 @@ export function useStudentsStore() {
 
 export function useTransactionsStore() {
   return useStore<Transaction[]>(TRANSACTIONS_KEY);
+}
+
+export function useLeadersStore() {
+  return useStore<Leader[]>(LEADERS_KEY);
 }

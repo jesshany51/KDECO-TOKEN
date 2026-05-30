@@ -51,6 +51,14 @@ const seedTransactions: Transaction[] = [
   { id: "t3", student_id: "s3", amount: 5, reason: "Helped Clean Up", timestamp: new Date(Date.now() - 3000000).toISOString(), leader_name: "Pastor James" },
 ];
 
+const TEST_STUDENT: Student = {
+  id: "test1",
+  name: "Test Student",
+  current_tokens: 100,
+  registration_date: new Date().toISOString(),
+  parent_email: "test@example.com",
+};
+
 export function initStore() {
   if (!localStorage.getItem(STUDENTS_KEY)) {
     localStorage.setItem(STUDENTS_KEY, JSON.stringify(seedStudents));
@@ -60,6 +68,11 @@ export function initStore() {
   }
   if (!localStorage.getItem(SESSION_KEY)) {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ role: null }));
+  }
+  // Always ensure the test student exists
+  const existing: Student[] = JSON.parse(localStorage.getItem(STUDENTS_KEY) || "[]");
+  if (!existing.find((s) => s.id === TEST_STUDENT.id)) {
+    localStorage.setItem(STUDENTS_KEY, JSON.stringify([...existing, TEST_STUDENT]));
   }
 }
 

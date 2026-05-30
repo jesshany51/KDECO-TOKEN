@@ -107,7 +107,7 @@ export default function Login() {
                 </div>
                 <Button type="submit" className="w-full">Sign In as Student</Button>
                 <div className="text-xs text-muted-foreground mt-4 text-center">
-                  Demo: Noah Carter
+                  Demo: Test Student
                 </div>
               </form>
             </TabsContent>

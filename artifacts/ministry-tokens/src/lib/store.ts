@@ -33,6 +33,7 @@ const SESSION_KEY = "ministry_session";
 export const hardcodedLeaders = [
   { id: "leader1", name: "Pastor James", username: "james", password: "pastor123" },
   { id: "leader2", name: "Sister Mary", username: "mary", password: "grace456" },
+  { id: "leader3", name: "Admin", username: "Admin17", password: "171312" },
 ];
 
 const seedStudents: Student[] = [

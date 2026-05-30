@@ -89,7 +89,7 @@ export default function Login() {
                 </div>
                 <Button type="submit" className="w-full">Sign In as Leader</Button>
                 <div className="text-xs text-muted-foreground mt-4 text-center">
-                  Demo: james / pastor123
+                  Demo: Admin17 / 171312
                 </div>
               </form>
             </TabsContent>

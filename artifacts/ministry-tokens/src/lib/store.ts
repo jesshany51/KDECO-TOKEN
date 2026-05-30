@@ -62,82 +62,50 @@ const TRANSACTIONS_KEY = "ministry_transactions";
 const SESSION_KEY = "ministry_session";
 const LEADERS_KEY = "ministry_leaders";
 const ATTENDANCE_KEY = "ministry_attendance";
+const VERSION_KEY = "ministry_data_version";
+const DATA_VERSION = "v3";
 
 const seedLeaders: Leader[] = [
-  { id: "leader1", name: "Pastor James", username: "james", password: "pastor123", assignedGrade: "G1A" },
-  { id: "leader2", name: "Sister Mary", username: "mary", password: "grace456", assignedGrade: "G2A" },
-  { id: "leader3", name: "Admin", username: "Admin17", password: "171312", isAdmin: true },
+  { id: "leader_admin", name: "Admin", username: "Admin", password: "Admin171312", isAdmin: true },
+  { id: "leader_john", name: "John", username: "john", password: "john123" },
 ];
 
 const seedStudents: Student[] = [
-  { id: "s1", name: "Noah Carter", current_tokens: 350, registration_date: new Date().toISOString(), parent_email: "p1@example.com", grade: "G1A" },
-  { id: "s2", name: "Emma Smith", current_tokens: 45, registration_date: new Date().toISOString(), parent_email: "p2@example.com", grade: "G2A" },
-  { id: "s3", name: "Liam Johnson", current_tokens: 120, registration_date: new Date().toISOString(), parent_email: "p3@example.com", grade: "KG1" },
-  { id: "s4", name: "Olivia Davis", current_tokens: 500, registration_date: new Date().toISOString(), parent_email: "p4@example.com", grade: "G3A" },
-  { id: "s5", name: "Elijah Wilson", current_tokens: 10, registration_date: new Date().toISOString(), parent_email: "p5@example.com", grade: "G1A" },
-  { id: "s6", name: "Ava Taylor", current_tokens: 210, registration_date: new Date().toISOString(), parent_email: "p6@example.com", grade: "G2A" },
+  {
+    id: "John wasfy173",
+    name: "John Wasfy",
+    current_tokens: 0,
+    registration_date: new Date().toISOString(),
+    parent_email: "",
+    grade: "G1A",
+  },
 ];
-
-const seedTransactions: Transaction[] = [
-  { id: "t1", student_id: "s1", amount: 10, reason: "Bible Verse Memory", timestamp: new Date(Date.now() - 1000000).toISOString(), leader_name: "Pastor James" },
-  { id: "t2", student_id: "s2", amount: -5, reason: "Bought Sticker Pack", timestamp: new Date(Date.now() - 2000000).toISOString(), leader_name: "Sister Mary" },
-  { id: "t3", student_id: "s3", amount: 5, reason: "Helped Clean Up", timestamp: new Date(Date.now() - 3000000).toISOString(), leader_name: "Pastor James" },
-];
-
-const TEST_STUDENT: Student = {
-  id: "test1",
-  name: "Test Student",
-  current_tokens: 100,
-  registration_date: new Date().toISOString(),
-  parent_email: "test@example.com",
-  grade: "G4A",
-};
 
 export function initStore() {
+  // If the stored version doesn't match, wipe everything and re-seed
+  if (localStorage.getItem(VERSION_KEY) !== DATA_VERSION) {
+    localStorage.removeItem(STUDENTS_KEY);
+    localStorage.removeItem(TRANSACTIONS_KEY);
+    localStorage.removeItem(LEADERS_KEY);
+    localStorage.removeItem(ATTENDANCE_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.setItem(VERSION_KEY, DATA_VERSION);
+  }
+
+  if (!localStorage.getItem(LEADERS_KEY)) {
+    localStorage.setItem(LEADERS_KEY, JSON.stringify(seedLeaders));
+  }
   if (!localStorage.getItem(STUDENTS_KEY)) {
     localStorage.setItem(STUDENTS_KEY, JSON.stringify(seedStudents));
   }
   if (!localStorage.getItem(TRANSACTIONS_KEY)) {
-    localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(seedTransactions));
-  }
-  if (!localStorage.getItem(SESSION_KEY)) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ role: null }));
+    localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify([]));
   }
   if (!localStorage.getItem(ATTENDANCE_KEY)) {
     localStorage.setItem(ATTENDANCE_KEY, JSON.stringify([]));
   }
-  // Seed leaders into LocalStorage if not present
-  if (!localStorage.getItem(LEADERS_KEY)) {
-    localStorage.setItem(LEADERS_KEY, JSON.stringify(seedLeaders));
-  } else {
-    // Always ensure seed leaders exist (e.g. Admin17 always present)
-    const existingLeaders: Leader[] = JSON.parse(localStorage.getItem(LEADERS_KEY) || "[]");
-    let changed = false;
-    for (const seed of seedLeaders) {
-      if (!existingLeaders.find((l) => l.id === seed.id)) {
-        existingLeaders.push(seed);
-        changed = true;
-      }
-    }
-    if (changed) localStorage.setItem(LEADERS_KEY, JSON.stringify(existingLeaders));
-  }
-  
-  // Ensure existing students have grades and TEST_STUDENT exists
-  const existing: Student[] = JSON.parse(localStorage.getItem(STUDENTS_KEY) || "[]");
-  let studentsChanged = false;
-  const migratedStudents = existing.map(s => {
-    if (!s.grade) {
-      studentsChanged = true;
-      return { ...s, grade: "G1A" as Grade };
-    }
-    return s;
-  });
-  if (!migratedStudents.find((s) => s.id === TEST_STUDENT.id)) {
-    migratedStudents.push(TEST_STUDENT);
-    studentsChanged = true;
-  }
-  if (studentsChanged) {
-    localStorage.setItem(STUDENTS_KEY, JSON.stringify(migratedStudents));
+  if (!localStorage.getItem(SESSION_KEY)) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ role: null }));
   }
 }
 

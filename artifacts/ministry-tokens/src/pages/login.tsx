@@ -89,7 +89,7 @@ export default function Login() {
                 </div>
                 <Button type="submit" className="w-full">Sign In as Leader</Button>
                 <div className="text-xs text-muted-foreground mt-4 text-center">
-                  Demo: Admin17 / 171312
+                  Demo: Admin / Admin171312
                 </div>
               </form>
             </TabsContent>
@@ -107,7 +107,7 @@ export default function Login() {
                 </div>
                 <Button type="submit" className="w-full">Sign In as Student</Button>
                 <div className="text-xs text-muted-foreground mt-4 text-center">
-                  Demo: Test Student
+                  Demo: John Wasfy
                 </div>
               </form>
             </TabsContent>

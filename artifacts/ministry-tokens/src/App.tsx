@@ -12,10 +12,13 @@ import LeaderTransactions from "@/pages/leader/transactions";
 import ManagePage from "@/pages/leader/manage";
 import AttendancePage from "@/pages/leader/attendance";
 import StudentDashboard from "@/pages/student/dashboard";
+import BoothPage from "@/pages/booth/index";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ component: Component, allowedRole }: { component: any, allowedRole: "leader" | "student" }) {
+type AppRole = "leader" | "student" | "booth";
+
+function ProtectedRoute({ component: Component, allowedRole }: { component: any, allowedRole: AppRole }) {
   const [session] = useSession();
   const [, setLocation] = useLocation();
 
@@ -25,6 +28,7 @@ function ProtectedRoute({ component: Component, allowedRole }: { component: any,
     } else if (session.role !== allowedRole) {
       if (session.role === "student") setLocation("/student/dashboard");
       else if (session.role === "leader") setLocation("/leader/dashboard");
+      else if (session.role === "booth") setLocation("/booth");
     }
   }, [session?.role, allowedRole, setLocation]);
 
@@ -41,6 +45,7 @@ function Router() {
     if (window.location.pathname === "/") {
       if (session?.role === "leader") setLocation("/leader/dashboard");
       else if (session?.role === "student") setLocation("/student/dashboard");
+      else if (session?.role === "booth") setLocation("/booth");
       else setLocation("/login");
     }
   }, [session?.role, setLocation]);
@@ -62,6 +67,9 @@ function Router() {
       </Route>
       <Route path="/student/dashboard">
         {() => <ProtectedRoute component={StudentDashboard} allowedRole="student" />}
+      </Route>
+      <Route path="/booth">
+        {() => <ProtectedRoute component={BoothPage} allowedRole="booth" />}
       </Route>
       <Route path="/" component={() => null} />
       <Route component={NotFound} />

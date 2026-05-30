@@ -50,11 +50,20 @@ export interface Leader {
   assignedGrade?: Grade;
 }
 
+export interface BoothAdmin {
+  id: string;
+  name: string;
+  username: string;
+  password: string;
+}
+
 export interface Session {
-  role: "leader" | "student" | null;
+  role: "leader" | "student" | "booth" | null;
   leaderId?: string;
   studentId?: string;
   leaderName?: string;
+  boothAdminId?: string;
+  boothAdminName?: string;
 }
 
 const STUDENTS_KEY = "ministry_students";
@@ -62,6 +71,7 @@ const TRANSACTIONS_KEY = "ministry_transactions";
 const SESSION_KEY = "ministry_session";
 const LEADERS_KEY = "ministry_leaders";
 const ATTENDANCE_KEY = "ministry_attendance";
+const BOOTH_ADMINS_KEY = "ministry_booth_admins";
 const VERSION_KEY = "ministry_data_version";
 const DATA_VERSION = "v3";
 
@@ -106,6 +116,9 @@ export function initStore() {
   }
   if (!localStorage.getItem(SESSION_KEY)) {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ role: null }));
+  }
+  if (!localStorage.getItem(BOOTH_ADMINS_KEY)) {
+    localStorage.setItem(BOOTH_ADMINS_KEY, JSON.stringify([]));
   }
 }
 
@@ -152,5 +165,9 @@ export function useLeadersStore() {
 
 export function useAttendanceStore() {
   return useStore<AttendanceRecord[]>(ATTENDANCE_KEY);
+}
+
+export function useBoothAdminsStore() {
+  return useStore<BoothAdmin[]>(BOOTH_ADMINS_KEY);
 }
 

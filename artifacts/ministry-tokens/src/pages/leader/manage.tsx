@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Layout } from "@/components/layout";
 import { useStudents } from "@/hooks/use-students";
 import { useLeaders } from "@/hooks/use-leaders";
+import { useBoothAdmins } from "@/hooks/use-booth-admins";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { UserPlus, Shield, User, Eye, EyeOff, Search, Trash2, Edit2, Users, ChevronDown } from "lucide-react";
+import { UserPlus, Shield, User, Eye, EyeOff, Search, Trash2, Edit2, Users, ShoppingBag } from "lucide-react";
 import { GRADES, GRADE_LABELS, Grade } from "@/lib/store";
 
 interface StudentForm {
@@ -39,23 +40,34 @@ interface LeaderForm {
   assignedGrade: Grade | "ADMIN" | "";
 }
 
+interface BoothForm {
+  name: string;
+  username: string;
+  password: string;
+}
+
 export default function ManagePage() {
   const { isAdmin } = useAuth();
   const { students, addStudent, removeStudent } = useStudents();
   const { leaders, addLeader, updateLeaderGrade, removeLeader, usernameExists } = useLeaders();
+  const { boothAdmins, addBoothAdmin, removeBoothAdmin, usernameExists: boothUsernameExists } = useBoothAdmins();
   const { toast } = useToast();
 
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [showAddLeader, setShowAddLeader] = useState(false);
+  const [showAddBooth, setShowAddBooth] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showBoothPassword, setShowBoothPassword] = useState(false);
 
   const [studentForm, setStudentForm] = useState<StudentForm>({ name: "", parent_email: "", grade: "" });
   const [leaderForm, setLeaderForm] = useState<LeaderForm>({ name: "", username: "", password: "", assignedGrade: "" });
+  const [boothForm, setBoothForm] = useState<BoothForm>({ name: "", username: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [studentSearch, setStudentSearch] = useState("");
   const [confirmDeleteStudent, setConfirmDeleteStudent] = useState<string | null>(null);
   const [confirmDeleteLeader, setConfirmDeleteLeader] = useState<string | null>(null);
+  const [confirmDeleteBooth, setConfirmDeleteBooth] = useState<string | null>(null);
 
   const [expandedGrade, setExpandedGrade] = useState<Grade | null>(null);
 
@@ -132,6 +144,31 @@ export default function ManagePage() {
     setConfirmDeleteLeader(null);
   };
 
+  const handleAddBoothAdmin = () => {
+    const errs: Record<string, string> = {};
+    if (!boothForm.name.trim()) errs.bname = "Name is required";
+    if (!boothForm.username.trim()) errs.busername = "Username is required";
+    if (boothForm.password.length < 4) errs.bpassword = "Password must be at least 4 characters";
+    if (boothUsernameExists(boothForm.username)) errs.busername = "Username already taken";
+    if (Object.keys(errs).length) { setErrors(errs); return; }
+
+    addBoothAdmin({ name: boothForm.name.trim(), username: boothForm.username.trim(), password: boothForm.password });
+    toast({ title: "Booth Admin Created", description: `${boothForm.name} can now sign in to the booth.` });
+    setBoothForm({ name: "", username: "", password: "" });
+    setErrors({});
+    setShowAddBooth(false);
+  };
+
+  const handleDeleteBoothAdmin = () => {
+    if (!confirmDeleteBooth) return;
+    const admin = boothAdmins.find(b => b.id === confirmDeleteBooth);
+    if (admin) {
+      removeBoothAdmin(admin.id);
+      toast({ title: "Booth Admin Removed", description: `${admin.name}'s booth access has been revoked.`, variant: "destructive" });
+    }
+    setConfirmDeleteBooth(null);
+  };
+
   const filteredAllStudents = students.filter(s => 
     s.name.toLowerCase().includes(studentSearch.toLowerCase()) || 
     s.id.toLowerCase().includes(studentSearch.toLowerCase())
@@ -146,10 +183,11 @@ export default function ManagePage() {
         </div>
 
         <Tabs defaultValue="classes" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="classes">Classes</TabsTrigger>
-            <TabsTrigger value="leaders">Leaders</TabsTrigger>
-            <TabsTrigger value="students">Students</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="classes" className="text-xs px-1">Classes</TabsTrigger>
+            <TabsTrigger value="leaders" className="text-xs px-1">Leaders</TabsTrigger>
+            <TabsTrigger value="students" className="text-xs px-1">Students</TabsTrigger>
+            <TabsTrigger value="booth" className="text-xs px-1">Booth</TabsTrigger>
           </TabsList>
 
           <TabsContent value="classes" className="space-y-4 pt-4">
@@ -322,6 +360,51 @@ export default function ManagePage() {
               </Button>
             </div>
           </TabsContent>
+
+          <TabsContent value="booth" className="space-y-4 pt-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">KDECO Booth Admins</p>
+                <p className="text-xs text-muted-foreground">They access the booth to redeem student tokens</p>
+              </div>
+              <Button size="sm" onClick={() => { setShowAddBooth(true); setErrors({}); }}>
+                <UserPlus className="w-4 h-4 mr-1" /> Add
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              {boothAdmins.length === 0 && (
+                <div className="text-center py-10 text-muted-foreground">
+                  <ShoppingBag className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" />
+                  <p className="text-sm">No booth admins yet.</p>
+                  <p className="text-xs mt-1">Add one to allow booth sign-in.</p>
+                </div>
+              )}
+              {boothAdmins.map((admin) => (
+                <Card key={admin.id} className="border-border/50">
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+                        <ShoppingBag className="w-5 h-5 text-amber-500" />
+                      </div>
+                      <div>
+                        <div className="font-medium">{admin.name}</div>
+                        <div className="text-xs text-muted-foreground">@{admin.username}</div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => setConfirmDeleteBooth(admin.id)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
 
@@ -482,6 +565,86 @@ export default function ManagePage() {
               data-testid="button-confirm-remove-leader"
             >
               Remove Leader
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Add Booth Admin Dialog */}
+      <Dialog open={showAddBooth} onOpenChange={setShowAddBooth}>
+        <DialogContent className="max-w-[380px] w-[95%] bg-background border-border">
+          <DialogHeader>
+            <DialogTitle>Add Booth Admin</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <Label htmlFor="b-name">Full Name</Label>
+              <Input
+                id="b-name"
+                placeholder="e.g. Brother Mike"
+                value={boothForm.name}
+                onChange={(e) => setBoothForm({ ...boothForm, name: e.target.value })}
+              />
+              {errors.bname && <p className="text-xs text-destructive">{errors.bname}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="b-username">Username</Label>
+              <Input
+                id="b-username"
+                placeholder="e.g. mike_booth"
+                value={boothForm.username}
+                onChange={(e) => setBoothForm({ ...boothForm, username: e.target.value })}
+              />
+              {errors.busername && <p className="text-xs text-destructive">{errors.busername}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="b-password">Password</Label>
+              <div className="relative">
+                <Input
+                  id="b-password"
+                  type={showBoothPassword ? "text" : "password"}
+                  placeholder="Min 4 characters"
+                  value={boothForm.password}
+                  onChange={(e) => setBoothForm({ ...boothForm, password: e.target.value })}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowBoothPassword(!showBoothPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showBoothPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {errors.bpassword && <p className="text-xs text-destructive">{errors.bpassword}</p>}
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button variant="outline" className="flex-1" onClick={() => setShowAddBooth(false)}>Cancel</Button>
+              <Button className="flex-1" onClick={handleAddBoothAdmin}>Create Account</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Booth Admin Confirmation */}
+      <AlertDialog open={!!confirmDeleteBooth} onOpenChange={(open) => !open && setConfirmDeleteBooth(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Booth Admin?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {(() => {
+                const admin = boothAdmins.find(b => b.id === confirmDeleteBooth);
+                return admin ? `Remove "${admin.name}" (@${admin.username})? They will lose booth access.` : "Remove this booth admin?";
+              })()}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteBoothAdmin}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Remove Booth Admin
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

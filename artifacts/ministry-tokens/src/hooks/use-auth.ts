@@ -1,9 +1,10 @@
-import { useSession, useLeadersStore, useStudentsStore } from "@/lib/store";
+import { useSession, useLeadersStore, useStudentsStore, useBoothAdminsStore } from "@/lib/store";
 
 export function useAuth() {
   const [session, setSession] = useSession();
   const [leaders] = useLeadersStore();
   const [students] = useStudentsStore();
+  const [boothAdmins] = useBoothAdminsStore();
 
   const loginLeader = (username: string, pass: string) => {
     const leader = (leaders || []).find((l) => l.username === username && l.password === pass);
@@ -26,6 +27,15 @@ export function useAuth() {
     return false;
   };
 
+  const loginBooth = (username: string, pass: string) => {
+    const admin = (boothAdmins || []).find((b) => b.username === username && b.password === pass);
+    if (admin) {
+      setSession({ role: "booth", boothAdminId: admin.id, boothAdminName: admin.name });
+      return true;
+    }
+    return false;
+  };
+
   const logout = () => {
     setSession({ role: null });
   };
@@ -34,7 +44,9 @@ export function useAuth() {
     (l) => l.id === session.leaderId && l.isAdmin
   );
 
+  const isBooth = session?.role === "booth";
+
   const assignedGrade = isAdmin ? undefined : (leaders || []).find(l => l.id === session?.leaderId)?.assignedGrade;
 
-  return { session, loginLeader, loginStudent, logout, isAdmin, assignedGrade };
+  return { session, loginLeader, loginStudent, loginBooth, logout, isAdmin, isBooth, assignedGrade };
 }

@@ -7,29 +7,28 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ShieldAlert, User } from "lucide-react";
+import { ShieldAlert, User, ShoppingBag } from "lucide-react";
 
 export default function Login() {
-  const { loginLeader, loginStudent } = useAuth();
+  const { loginLeader, loginStudent, loginBooth } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [role, setRole] = useState<"leader" | "student">("leader");
+  const [role, setRole] = useState<"leader" | "student" | "booth">("leader");
 
   const [leaderUsername, setLeaderUsername] = useState("");
   const [leaderPassword, setLeaderPassword] = useState("");
 
   const [studentQuery, setStudentQuery] = useState("");
 
+  const [boothUsername, setBoothUsername] = useState("");
+  const [boothPassword, setBoothPassword] = useState("");
+
   const handleLeaderLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (loginLeader(leaderUsername, leaderPassword)) {
       setLocation("/leader/dashboard");
     } else {
-      toast({
-        title: "Login Failed",
-        description: "Invalid credentials",
-        variant: "destructive",
-      });
+      toast({ title: "Login Failed", description: "Invalid credentials", variant: "destructive" });
     }
   };
 
@@ -38,11 +37,16 @@ export default function Login() {
     if (loginStudent(studentQuery)) {
       setLocation("/student/dashboard");
     } else {
-      toast({
-        title: "Login Failed",
-        description: "Student not found",
-        variant: "destructive",
-      });
+      toast({ title: "Login Failed", description: "Student not found", variant: "destructive" });
+    }
+  };
+
+  const handleBoothLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loginBooth(boothUsername, boothPassword)) {
+      setLocation("/booth");
+    } else {
+      toast({ title: "Login Failed", description: "Invalid booth credentials", variant: "destructive" });
     }
   };
 
@@ -60,14 +64,18 @@ export default function Login() {
         </CardHeader>
         <CardContent>
           <Tabs value={role} onValueChange={(v) => setRole(v as any)} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="leader" className="flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4" />
+            <TabsList className="grid w-full grid-cols-3 mb-6">
+              <TabsTrigger value="leader" className="flex items-center gap-1 text-xs px-1">
+                <ShieldAlert className="w-3 h-3 flex-shrink-0" />
                 Leader
               </TabsTrigger>
-              <TabsTrigger value="student" className="flex items-center gap-2">
-                <User className="w-4 h-4" />
+              <TabsTrigger value="student" className="flex items-center gap-1 text-xs px-1">
+                <User className="w-3 h-3 flex-shrink-0" />
                 Student
+              </TabsTrigger>
+              <TabsTrigger value="booth" className="flex items-center gap-1 text-xs px-1">
+                <ShoppingBag className="w-3 h-3 flex-shrink-0" />
+                Booth
               </TabsTrigger>
             </TabsList>
 
@@ -75,18 +83,18 @@ export default function Login() {
               <form onSubmit={handleLeaderLogin} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="username">Username</Label>
-                  <Input 
-                    id="username" 
-                    placeholder="Enter username" 
+                  <Input
+                    id="username"
+                    placeholder="Enter username"
                     value={leaderUsername}
                     onChange={(e) => setLeaderUsername(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">Password</Label>
-                  <Input 
-                    id="password" 
-                    type="password" 
+                  <Input
+                    id="password"
+                    type="password"
                     placeholder="Enter password"
                     value={leaderPassword}
                     onChange={(e) => setLeaderPassword(e.target.value)}
@@ -103,9 +111,9 @@ export default function Login() {
               <form onSubmit={handleStudentLogin} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="studentId">Student ID or Name</Label>
-                  <Input 
-                    id="studentId" 
-                    placeholder="Enter ID or Name" 
+                  <Input
+                    id="studentId"
+                    placeholder="Enter ID or Name"
                     value={studentQuery}
                     onChange={(e) => setStudentQuery(e.target.value)}
                   />
@@ -113,6 +121,40 @@ export default function Login() {
                 <Button type="submit" className="w-full">Sign In as Student</Button>
                 <div className="text-xs text-muted-foreground mt-4 text-center">
                   Demo: John Wasfy
+                </div>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="booth">
+              <form onSubmit={handleBoothLogin} className="space-y-4">
+                <div className="text-center mb-2">
+                  <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-xs px-3 py-1.5 rounded-full font-medium">
+                    <ShoppingBag className="w-3 h-3" />
+                    KDECO Booth Admin
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="booth-username">Username</Label>
+                  <Input
+                    id="booth-username"
+                    placeholder="Enter booth username"
+                    value={boothUsername}
+                    onChange={(e) => setBoothUsername(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="booth-password">Password</Label>
+                  <Input
+                    id="booth-password"
+                    type="password"
+                    placeholder="Enter password"
+                    value={boothPassword}
+                    onChange={(e) => setBoothPassword(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" className="w-full">Sign In to Booth</Button>
+                <div className="text-xs text-muted-foreground mt-2 text-center">
+                  Booth accounts are created by the Admin
                 </div>
               </form>
             </TabsContent>

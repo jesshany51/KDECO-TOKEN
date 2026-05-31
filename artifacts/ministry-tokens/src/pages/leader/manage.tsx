@@ -94,7 +94,7 @@ export default function ManagePage() {
       parentEmail: studentForm.parent_email.trim(), 
       grade: studentForm.grade as Grade
     });
-    toast({ title: "Disciple Added", description: `${studentForm.name} has been enrolled in ${GRADE_LABELS[studentForm.grade as Grade]}.`, className: "bg-green-900 border-green-800" });
+    toast({ title: "Disciple Added", description: `${studentForm.name} has been enrolled in ${GRADE_LABELS[studentForm.grade as Grade]}.`, className: "bg-accent/20 border-accent/30" });
     setStudentForm({ name: "", parent_email: "", grade: "" });
     setErrors({});
     setShowAddStudent(false);
@@ -117,7 +117,7 @@ export default function ManagePage() {
       isAdmin: leaderForm.assignedGrade === "ADMIN",
       assignedGrade: leaderForm.assignedGrade === "ADMIN" ? undefined : (leaderForm.assignedGrade as Grade)
     });
-    toast({ title: "Leader Account Created", description: `${leaderForm.name} can now sign in.`, className: "bg-green-900 border-green-800" });
+    toast({ title: "Leader Account Created", description: `${leaderForm.name} can now sign in.`, className: "bg-accent/20 border-accent/30" });
     setLeaderForm({ name: "", username: "", password: "", assignedGrade: "" });
     setErrors({});
     setShowAddLeader(false);
@@ -176,17 +176,22 @@ export default function ManagePage() {
   return (
     <Layout>
       <div className="p-4 space-y-6">
-        <div>
-          <h1 className="text-xl font-bold">Admin Panel</h1>
-          <p className="text-sm text-muted-foreground">Manage leaders, classes, and students</p>
+        {/* Photo banner */}
+        <div className="rounded-2xl overflow-hidden h-28 relative border border-primary/20 shadow-lg shadow-primary/5">
+          <img src="/images/photo-group.jpg" alt="KDEC Group" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-background/60 to-transparent" />
+          <div className="absolute bottom-3 left-4">
+            <h1 className="text-xl font-extrabold text-foreground leading-tight">Admin Panel</h1>
+            <p className="text-xs text-muted-foreground font-medium">Manage leaders, classes, and disciples</p>
+          </div>
         </div>
 
         <Tabs defaultValue="classes" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="classes" className="text-xs px-1">Classes</TabsTrigger>
-            <TabsTrigger value="leaders" className="text-xs px-1">Leaders</TabsTrigger>
-            <TabsTrigger value="students" className="text-xs px-1">Disciples</TabsTrigger>
-            <TabsTrigger value="booth" className="text-xs px-1">Booth</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 bg-muted/50">
+            <TabsTrigger value="classes" className="text-xs px-1 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Classes</TabsTrigger>
+            <TabsTrigger value="leaders" className="text-xs px-1 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Leaders</TabsTrigger>
+            <TabsTrigger value="students" className="text-xs px-1 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Disciples</TabsTrigger>
+            <TabsTrigger value="booth" className="text-xs px-1 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Booth</TabsTrigger>
           </TabsList>
 
           <TabsContent value="classes" className="space-y-4 pt-4">
@@ -197,7 +202,7 @@ export default function ManagePage() {
                 const isExpanded = expandedGrade === grade;
 
                 return (
-                  <Card key={grade} className={`border-border/50 overflow-hidden transition-all ${isExpanded ? "col-span-2 ring-1 ring-primary" : ""}`}>
+                  <Card key={grade} className={`border-border/50 overflow-hidden transition-all ${isExpanded ? "col-span-2 ring-1 ring-primary shadow-lg shadow-primary/10" : ""}`}>
                     <CardHeader 
                       className={`p-4 cursor-pointer ${isExpanded ? "bg-muted/30" : "hover:bg-muted/30"}`}
                       onClick={() => setExpandedGrade(isExpanded ? null : grade)}
@@ -226,7 +231,7 @@ export default function ManagePage() {
                           <Button 
                             variant="outline" 
                             size="sm" 
-                            className="w-full mt-2"
+                            className="w-full mt-2 border-primary/30 hover:bg-primary/10 hover:text-primary"
                             onClick={() => {
                               setStudentForm({ ...studentForm, grade });
                               setShowAddStudent(true);

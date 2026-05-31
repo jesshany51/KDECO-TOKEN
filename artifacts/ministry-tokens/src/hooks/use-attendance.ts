@@ -1,16 +1,25 @@
-import { useAttendanceStore, AttendanceRecord } from "@/lib/store";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getAttendance, markAttendance } from "@/lib/api";
 
 export function useAttendance() {
-  const [attendance, setAttendance] = useAttendanceStore();
+  const queryClient = useQueryClient();
 
-  const records = attendance || [];
+  const { data: records = [], isLoading } = useQuery({
+    queryKey: ["attendance"],
+    queryFn: () => getAttendance(),
+  });
 
-  const getAttendanceForDate = (date: string) => {
-    return records.filter(r => r.date === date);
-  };
+  const { mutateAsync: markAttendanceMut } = useMutation({
+    mutationFn: markAttendance,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["attendance"] }),
+  });
+
+  const getAttendanceForDate = (date: string) => records.filter((r) => r.date === date);
 
   const getStudentAttendance = (studentId: string) => {
-    return records.filter(r => r.student_id === studentId).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return records
+      .filter((r) => r.student_id === studentId)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   };
 
   const getTodayAttendance = () => {
@@ -18,48 +27,20 @@ export function useAttendance() {
     return getAttendanceForDate(today);
   };
 
-  const markAttendance = (studentId: string, date: string, present: boolean, leaderName: string) => {
-    const existingIndex = records.findIndex(r => r.student_id === studentId && r.date === date);
-    
-    if (existingIndex >= 0) {
-      const newRecords = [...records];
-      newRecords[existingIndex] = {
-        ...newRecords[existingIndex],
-        present,
-        recorded_by: leaderName,
-        timestamp: new Date().toISOString(),
-      };
-      setAttendance(newRecords);
-    } else {
-      const newRecord: AttendanceRecord = {
-        id: "att_" + Math.random().toString(36).substring(2, 9),
-        student_id: studentId,
-        date,
-        present,
-        recorded_by: leaderName,
-        timestamp: new Date().toISOString(),
-      };
-      setAttendance([...records, newRecord]);
-    }
-  };
-
   const getAttendanceSummary = (studentId: string) => {
     const studentRecords = getStudentAttendance(studentId);
     const totalDays = studentRecords.length;
-    const presentDays = studentRecords.filter(r => r.present).length;
-    return {
-      totalDays,
-      presentDays,
-      absentDays: totalDays - presentDays
-    };
+    const presentDays = studentRecords.filter((r) => r.present).length;
+    return { totalDays, presentDays, absentDays: totalDays - presentDays };
   };
 
   return {
     records,
+    isLoading,
     getAttendanceForDate,
     getStudentAttendance,
     getTodayAttendance,
-    markAttendance,
-    getAttendanceSummary
+    markAttendance: markAttendanceMut,
+    getAttendanceSummary,
   };
 }

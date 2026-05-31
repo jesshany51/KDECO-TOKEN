@@ -1,21 +1,17 @@
-import { useTransactionsStore, Transaction } from "@/lib/store";
+import { useQuery } from "@tanstack/react-query";
+import { getTransactions } from "@/lib/api";
 
 export function useTransactions() {
-  const [transactions, setTransactions] = useTransactionsStore();
-
-  const addTransaction = (txn: Omit<Transaction, "id" | "timestamp">) => {
-    const newTxn: Transaction = {
-      ...txn,
-      id: Math.random().toString(36).substring(7),
-      timestamp: new Date().toISOString()
-    };
-    setTransactions([newTxn, ...transactions]);
-    return newTxn;
-  };
+  const { data: transactions = [], isLoading } = useQuery({
+    queryKey: ["transactions"],
+    queryFn: () => getTransactions(),
+  });
 
   const getStudentTransactions = (studentId: string) => {
-    return transactions.filter(t => t.student_id === studentId).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    return transactions
+      .filter((t) => t.student_id === studentId)
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   };
 
-  return { transactions, addTransaction, getStudentTransactions };
+  return { transactions, isLoading, getStudentTransactions };
 }

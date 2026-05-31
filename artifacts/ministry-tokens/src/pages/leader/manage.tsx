@@ -91,8 +91,7 @@ export default function ManagePage() {
 
     addStudent({ 
       name: studentForm.name.trim(), 
-      parent_email: studentForm.parent_email.trim(), 
-      current_tokens: 0,
+      parentEmail: studentForm.parent_email.trim(), 
       grade: studentForm.grade as Grade
     });
     toast({ title: "Student Added", description: `${studentForm.name} has been enrolled in ${GRADE_LABELS[studentForm.grade as Grade]}.`, className: "bg-green-900 border-green-800" });
@@ -268,7 +267,7 @@ export default function ManagePage() {
                       {leader.isAdmin ? (
                         <Badge className="bg-primary/20 text-primary hover:bg-primary/20 border-primary/20">Admin</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-xs">{leader.assignedGrade ? GRADE_LABELS[leader.assignedGrade] : "No Class"}</Badge>
+                        <Badge variant="outline" className="text-xs">{leader.assignedGrade ? GRADE_LABELS[leader.assignedGrade as Grade] : "No Class"}</Badge>
                       )}
                       <div className="flex items-center gap-1">
                         {!leader.isAdmin && (
@@ -281,7 +280,7 @@ export default function ManagePage() {
                             <PopoverContent className="w-[200px] p-2">
                               <Select
                                 value={leader.assignedGrade || "none"}
-                                onValueChange={(val) => updateLeaderGrade(leader.id, val === "none" ? undefined : val as Grade)}
+                                onValueChange={(val) => updateLeaderGrade({ id: leader.id, grade: val === "none" ? null : val as Grade })}
                               >
                                 <SelectTrigger>
                                   <SelectValue placeholder="Assign Grade" />

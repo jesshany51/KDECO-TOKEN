@@ -1,29 +1,38 @@
-import { useLeadersStore, Leader } from "@/lib/store";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getLeaders, createLeader, deleteLeader, updateLeaderGrade } from "@/lib/api";
 
 export function useLeaders() {
-  const [leaders, setLeaders] = useLeadersStore();
+  const queryClient = useQueryClient();
 
-  const addLeader = (data: Omit<Leader, "id">) => {
-    const newLeader: Leader = {
-      ...data,
-      id: "leader_" + Math.random().toString(36).substring(2, 9),
-    };
-    setLeaders([...(leaders || []), newLeader]);
-    return newLeader;
-  };
+  const { data: leaders = [], isLoading } = useQuery({
+    queryKey: ["leaders"],
+    queryFn: getLeaders,
+  });
 
-  const updateLeaderGrade = (leaderId: string, grade: Leader["assignedGrade"]) => {
-    setLeaders((leaders || []).map(l => l.id === leaderId ? { ...l, assignedGrade: grade } : l));
-  };
+  const addLeader = useMutation({
+    mutationFn: createLeader,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["leaders"] }),
+  });
 
-  const removeLeader = (leaderId: string) => {
-    setLeaders((leaders || []).filter((l) => l.id !== leaderId));
-  };
+  const removeLeader = useMutation({
+    mutationFn: deleteLeader,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["leaders"] }),
+  });
+
+  const changeGrade = useMutation({
+    mutationFn: ({ id, grade }: { id: string; grade: string | null }) => updateLeaderGrade(id, grade),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["leaders"] }),
+  });
 
   const usernameExists = (username: string, excludeId?: string) =>
-    (leaders || []).some(
-      (l) => l.username.toLowerCase() === username.toLowerCase() && l.id !== excludeId
-    );
+    leaders.some((l) => l.username.toLowerCase() === username.toLowerCase() && l.id !== excludeId);
 
-  return { leaders: leaders || [], addLeader, updateLeaderGrade, removeLeader, usernameExists };
+  return {
+    leaders,
+    isLoading,
+    addLeader: addLeader.mutateAsync,
+    removeLeader: removeLeader.mutateAsync,
+    updateLeaderGrade: changeGrade.mutateAsync,
+    usernameExists,
+  };
 }

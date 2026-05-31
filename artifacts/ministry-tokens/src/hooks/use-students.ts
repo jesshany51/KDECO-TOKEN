@@ -1,30 +1,41 @@
-import { useStudentsStore, Student } from "@/lib/store";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getStudents, createStudent, deleteStudent, updateTokens } from "@/lib/api";
 
 export function useStudents() {
-  const [students, setStudents] = useStudentsStore();
+  const queryClient = useQueryClient();
 
-  const getStudent = (id: string) => (students || []).find((s) => s.id === id);
+  const { data: students = [], isLoading } = useQuery({
+    queryKey: ["students"],
+    queryFn: getStudents,
+  });
 
-  const updateTokens = (id: string, amount: number) => {
-    const updated = (students || []).map((s) =>
-      s.id === id ? { ...s, current_tokens: s.current_tokens + amount } : s
-    );
-    setStudents(updated);
+  const addStudent = useMutation({
+    mutationFn: createStudent,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["students"] }),
+  });
+
+  const removeStudent = useMutation({
+    mutationFn: deleteStudent,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["students"] }),
+  });
+
+  const adjustTokens = useMutation({
+    mutationFn: ({ id, amount, reason, leaderName }: { id: string; amount: number; reason: string; leaderName: string }) =>
+      updateTokens(id, amount, reason, leaderName),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    },
+  });
+
+  const getStudent = (id: string) => students.find((s) => s.id === id);
+
+  return {
+    students,
+    isLoading,
+    getStudent,
+    addStudent: addStudent.mutateAsync,
+    removeStudent: removeStudent.mutateAsync,
+    updateTokens: adjustTokens.mutateAsync,
   };
-
-  const removeStudent = (id: string) => {
-    setStudents((students || []).filter(s => s.id !== id));
-  };
-
-  const addStudent = (data: Omit<Student, "id" | "registration_date">) => {
-    const newStudent: Student = {
-      ...data,
-      id: "s_" + Math.random().toString(36).substring(2, 9),
-      registration_date: new Date().toISOString(),
-    };
-    setStudents([...(students || []), newStudent]);
-    return newStudent;
-  };
-
-  return { students: students || [], getStudent, updateTokens, removeStudent, addStudent };
 }

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Check, X, ShieldAlert, History, Calendar as CalendarIcon } from "lucide-react";
-import { GRADE_LABELS } from "@/lib/store";
+import { GRADE_LABELS, Grade } from "@/lib/store";
 import { format, parseISO } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -25,9 +25,9 @@ export default function AttendancePage() {
   
   const todaysAttendance = getAttendanceForDate(dateStr);
 
-  const handleMarkAttendance = (studentId: string, present: boolean) => {
+  const handleMarkAttendance = async (studentId: string, present: boolean) => {
     if (!session?.leaderName) return;
-    markAttendance(studentId, dateStr, present, session.leaderName);
+    await markAttendance({ studentId, date: dateStr, present, recordedBy: session.leaderName });
   };
 
   if (!isAdmin && !assignedGrade) {
@@ -48,7 +48,7 @@ export default function AttendancePage() {
         <div className="flex flex-col space-y-2">
           <h1 className="text-xl font-bold">Attendance</h1>
           <p className="text-sm text-muted-foreground">
-            {isAdmin ? "All Classes (Admin)" : (assignedGrade ? GRADE_LABELS[assignedGrade] : "No Class")}
+            {isAdmin ? "All Classes (Admin)" : (assignedGrade ? GRADE_LABELS[assignedGrade as Grade] : "No Class")}
           </p>
         </div>
 

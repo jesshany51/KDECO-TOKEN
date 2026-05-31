@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
-import { GRADE_LABELS } from "@/lib/store";
+import { GRADE_LABELS, Grade } from "@/lib/store";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +28,7 @@ import { Label } from "@/components/ui/label";
 
 export default function LeaderDashboard() {
   const { students, updateTokens } = useStudents();
-  const { transactions, addTransaction, getStudentTransactions } = useTransactions();
+  const { getStudentTransactions } = useTransactions();
   const { session, isAdmin, assignedGrade } = useAuth();
   const { toast } = useToast();
 
@@ -46,10 +46,11 @@ export default function LeaderDashboard() {
   const selectedStudent = selectedStudentId ? students?.find(s => s.id === selectedStudentId) : null;
   const selectedStudentTxns = selectedStudentId ? getStudentTransactions(selectedStudentId) : [];
 
-  const todayTxns = transactions?.filter(t => new Date(t.timestamp).toDateString() === new Date().toDateString()) || [];
-  // only count transactions for viewable students
-  const viewableTodayTxns = todayTxns.filter(t => viewableStudents.some(s => s.id === t.student_id));
-  const tokensToday = viewableTodayTxns.reduce((acc, t) => acc + (t.amount > 0 ? t.amount : 0), 0);
+  const todayTxns = (() => {
+    const all = (students || []).flatMap(s => (s as any).transactions || []);
+    return all.filter((t: any) => new Date(t.timestamp).toDateString() === new Date().toDateString());
+  })();
+  const tokensToday = todayTxns.reduce((acc: number, t: any) => acc + (t.amount > 0 ? t.amount : 0), 0);
 
   const handleApplyTokens = (amt: number, rsn: string) => {
     if (!selectedStudentId || !session?.leaderName || !rsn.trim()) return;
@@ -62,26 +63,22 @@ export default function LeaderDashboard() {
     executeTokenChange(amt, rsn);
   };
 
-  const executeTokenChange = (amt: number, rsn: string) => {
+  const executeTokenChange = async (amt: number, rsn: string) => {
     if (!selectedStudentId || !session?.leaderName) return;
 
-    updateTokens(selectedStudentId, amt);
-    addTransaction({
-      student_id: selectedStudentId,
-      amount: amt,
-      reason: rsn,
-      leader_name: session.leaderName
-    });
-
-    if (amt > 0) {
-      toast({ title: "Tokens Added", description: `Added ${amt} to ${selectedStudent?.name}`, className: "bg-green-900 border-green-800" });
-    } else {
-      toast({ title: "Tokens Deducted", description: `Deducted ${Math.abs(amt)} from ${selectedStudent?.name}`, variant: "destructive" });
+    try {
+      await updateTokens({ id: selectedStudentId, amount: amt, reason: rsn, leaderName: session.leaderName });
+      if (amt > 0) {
+        toast({ title: "Tokens Added", description: `Added ${amt} to ${selectedStudent?.name}`, className: "bg-green-900 border-green-800" });
+      } else {
+        toast({ title: "Tokens Deducted", description: `Deducted ${Math.abs(amt)} from ${selectedStudent?.name}`, variant: "destructive" });
+      }
+      setAmount("");
+      setReason("");
+      setConfirmSub(null);
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to update tokens", variant: "destructive" });
     }
-
-    setAmount("");
-    setReason("");
-    setConfirmSub(null);
   };
 
   if (!isAdmin && !assignedGrade) {
@@ -102,7 +99,7 @@ export default function LeaderDashboard() {
         <div>
           <h1 className="text-xl font-bold">Class Roster</h1>
           <p className="text-sm text-muted-foreground">
-            {isAdmin ? "All Classes (Admin)" : (assignedGrade ? GRADE_LABELS[assignedGrade] : "No Class")}
+            {isAdmin ? "All Classes (Admin)" : (assignedGrade ? GRADE_LABELS[assignedGrade as Grade] : "No Class")}
           </p>
         </div>
 
@@ -141,7 +138,7 @@ export default function LeaderDashboard() {
                   </div>
                   <div>
                     <div className="font-semibold">{student.name}</div>
-                    <div className="text-xs text-muted-foreground">{isAdmin && student.grade ? GRADE_LABELS[student.grade] : `ID: ${student.id}`}</div>
+                    <div className="text-xs text-muted-foreground">{isAdmin && student.grade ? GRADE_LABELS[student.grade as Grade] : `ID: ${student.id}`}</div>
                   </div>
                 </div>
                 <div className="flex flex-col items-end">
@@ -162,7 +159,7 @@ export default function LeaderDashboard() {
             <>
               <DialogHeader className="p-6 bg-card border-b border-border/50">
                 <DialogTitle className="text-2xl">{selectedStudent.name}</DialogTitle>
-                <div className="text-sm text-muted-foreground">{selectedStudent.grade ? GRADE_LABELS[selectedStudent.grade] : ""}</div>
+                <div className="text-sm text-muted-foreground">{selectedStudent.grade ? GRADE_LABELS[selectedStudent.grade as Grade] : ""}</div>
                 <div className="flex items-baseline gap-2 mt-2">
                   <span className="text-4xl font-bold text-primary tracking-tighter">{selectedStudent.current_tokens}</span>
                   <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Tokens Available</span>

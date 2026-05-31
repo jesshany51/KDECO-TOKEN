@@ -23,27 +23,30 @@ export default function Login() {
   const [boothUsername, setBoothUsername] = useState("");
   const [boothPassword, setBoothPassword] = useState("");
 
-  const handleLeaderLogin = (e: React.FormEvent) => {
+  const handleLeaderLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginLeader(leaderUsername, leaderPassword)) {
+    const ok = await loginLeader(leaderUsername, leaderPassword);
+    if (ok) {
       setLocation("/leader/dashboard");
     } else {
       toast({ title: "Login Failed", description: "Invalid credentials", variant: "destructive" });
     }
   };
 
-  const handleStudentLogin = (e: React.FormEvent) => {
+  const handleStudentLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginStudent(studentQuery)) {
+    const ok = await loginStudent(studentQuery);
+    if (ok) {
       setLocation("/student/dashboard");
     } else {
       toast({ title: "Login Failed", description: "Student not found", variant: "destructive" });
     }
   };
 
-  const handleBoothLogin = (e: React.FormEvent) => {
+  const handleBoothLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginBooth(boothUsername, boothPassword)) {
+    const ok = await loginBooth(boothUsername, boothPassword);
+    if (ok) {
       setLocation("/booth");
     } else {
       toast({ title: "Login Failed", description: "Invalid booth credentials", variant: "destructive" });

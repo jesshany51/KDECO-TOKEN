@@ -1,52 +1,63 @@
-import { useSession, useLeadersStore, useStudentsStore, useBoothAdminsStore } from "@/lib/store";
+import { useSession } from "@/lib/store";
+import { useQueryClient } from "@tanstack/react-query";
+import { loginLeader as apiLoginLeader, loginStudent as apiLoginStudent, loginBooth as apiLoginBooth } from "@/lib/api";
+import { useLeaders } from "./use-leaders";
 
 export function useAuth() {
   const [session, setSession] = useSession();
-  const [leaders] = useLeadersStore();
-  const [students] = useStudentsStore();
-  const [boothAdmins] = useBoothAdminsStore();
+  const queryClient = useQueryClient();
+  const { leaders } = useLeaders();
 
-  const loginLeader = (username: string, pass: string) => {
-    const leader = (leaders || []).find((l) => l.username === username && l.password === pass);
-    if (leader) {
-      setSession({ role: "leader", leaderId: leader.id, leaderName: leader.name });
+  const loginLeader = async (username: string, pass: string) => {
+    try {
+      const data = await apiLoginLeader(username, pass);
+      setSession({
+        role: "leader",
+        leaderId: data.leaderId,
+        leaderName: data.leaderName,
+      });
+      queryClient.invalidateQueries({ queryKey: ["leaders"] });
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  const loginStudent = (studentQuery: string) => {
-    const q = studentQuery.toLowerCase().trim();
-    const student = (students || []).find(
-      (s) => s.id.toLowerCase() === q || s.name.toLowerCase() === q
-    );
-    if (student) {
-      setSession({ role: "student", studentId: student.id });
+  const loginStudent = async (studentQuery: string) => {
+    try {
+      const data = await apiLoginStudent(studentQuery);
+      setSession({
+        role: "student",
+        studentId: data.studentId,
+      });
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  const loginBooth = (username: string, pass: string) => {
-    const admin = (boothAdmins || []).find((b) => b.username === username && b.password === pass);
-    if (admin) {
-      setSession({ role: "booth", boothAdminId: admin.id, boothAdminName: admin.name });
+  const loginBooth = async (username: string, pass: string) => {
+    try {
+      const data = await apiLoginBooth(username, pass);
+      setSession({
+        role: "booth",
+        boothAdminId: data.boothAdminId,
+        boothAdminName: data.boothAdminName,
+      });
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
   const logout = () => {
     setSession({ role: null });
   };
 
-  const isAdmin = session?.role === "leader" && !!(leaders || []).find(
-    (l) => l.id === session.leaderId && l.isAdmin
-  );
-
+  const me = leaders.find((l) => l.id === session?.leaderId);
+  const isAdmin = session?.role === "leader" && !!me?.isAdmin;
   const isBooth = session?.role === "booth";
-
-  const assignedGrade = isAdmin ? undefined : (leaders || []).find(l => l.id === session?.leaderId)?.assignedGrade;
+  const assignedGrade = isAdmin ? undefined : me?.assignedGrade;
 
   return { session, loginLeader, loginStudent, loginBooth, logout, isAdmin, isBooth, assignedGrade };
 }

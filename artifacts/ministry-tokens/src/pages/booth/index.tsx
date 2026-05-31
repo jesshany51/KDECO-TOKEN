@@ -50,7 +50,7 @@ export default function BoothPage() {
     setErrors({});
   };
 
-  const handleTransaction = () => {
+  const handleTransaction = async () => {
     const errs: Record<string, string> = {};
     const amt = parseInt(form.amount, 10);
     if (!form.amount || isNaN(amt) || amt <= 0) errs.amount = "Enter a valid positive number";
@@ -64,7 +64,7 @@ export default function BoothPage() {
       return;
     }
 
-    updateTokens(selectedStudentId!, finalAmount);
+    await updateTokens({ id: selectedStudentId!, amount: finalAmount, reason: form.reason.trim(), leaderName: `[Booth] ${session?.boothAdminName || "Booth Admin"}` });
 
     const tx = {
       id: "tx_" + Math.random().toString(36).substring(2, 9),

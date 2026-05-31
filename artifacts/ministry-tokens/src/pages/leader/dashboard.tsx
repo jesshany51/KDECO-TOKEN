@@ -107,7 +107,7 @@ export default function LeaderDashboard() {
           <Card className="bg-primary/10 border-primary/20">
             <CardContent className="p-4">
               <div className="text-2xl font-bold text-primary">{viewableStudents.length}</div>
-              <div className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Total Students</div>
+              <div className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Total Disciples</div>
             </CardContent>
           </Card>
           <Card className="bg-primary/10 border-primary/20">

@@ -17,7 +17,7 @@ export default function StudentDashboard() {
   const txns = session?.studentId ? getStudentTransactions(session.studentId) : [];
 
   if (!student) {
-    return <Layout><div className="p-4 text-center">Student not found</div></Layout>;
+    return <Layout><div className="p-4 text-center">Disciple not found</div></Layout>;
   }
 
   return (

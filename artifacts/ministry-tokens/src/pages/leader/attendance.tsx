@@ -122,7 +122,7 @@ export default function AttendancePage() {
           })}
           {viewableStudents.length === 0 && (
             <div className="text-center py-10 text-muted-foreground">
-              No students found in this class.
+              No disciples found in this class.
             </div>
           )}
         </div>

@@ -94,7 +94,7 @@ export default function ManagePage() {
       parentEmail: studentForm.parent_email.trim(), 
       grade: studentForm.grade as Grade
     });
-    toast({ title: "Student Added", description: `${studentForm.name} has been enrolled in ${GRADE_LABELS[studentForm.grade as Grade]}.`, className: "bg-green-900 border-green-800" });
+    toast({ title: "Disciple Added", description: `${studentForm.name} has been enrolled in ${GRADE_LABELS[studentForm.grade as Grade]}.`, className: "bg-green-900 border-green-800" });
     setStudentForm({ name: "", parent_email: "", grade: "" });
     setErrors({});
     setShowAddStudent(false);
@@ -128,7 +128,7 @@ export default function ManagePage() {
     const student = students.find(s => s.id === confirmDeleteStudent);
     if (student) {
       removeStudent(student.id);
-      toast({ title: "Student Removed", description: `${student.name} has been removed.`, variant: "destructive" });
+      toast({ title: "Disciple Removed", description: `${student.name} has been removed.`, variant: "destructive" });
     }
     setConfirmDeleteStudent(null);
   };
@@ -185,7 +185,7 @@ export default function ManagePage() {
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="classes" className="text-xs px-1">Classes</TabsTrigger>
             <TabsTrigger value="leaders" className="text-xs px-1">Leaders</TabsTrigger>
-            <TabsTrigger value="students" className="text-xs px-1">Students</TabsTrigger>
+            <TabsTrigger value="students" className="text-xs px-1">Disciples</TabsTrigger>
             <TabsTrigger value="booth" className="text-xs px-1">Booth</TabsTrigger>
           </TabsList>
 
@@ -221,7 +221,7 @@ export default function ManagePage() {
                             </div>
                           ))}
                           {gradeStudents.length === 0 && (
-                            <div className="text-center text-muted-foreground text-xs py-4">No students in this class.</div>
+                            <div className="text-center text-muted-foreground text-xs py-4">No disciples in this class.</div>
                           )}
                           <Button 
                             variant="outline" 
@@ -232,7 +232,7 @@ export default function ManagePage() {
                               setShowAddStudent(true);
                             }}
                           >
-                            <UserPlus className="w-4 h-4 mr-2" /> Add Student to Class
+                            <UserPlus className="w-4 h-4 mr-2" /> Add Disciple to Class
                           </Button>
                         </div>
                       </CardContent>
@@ -411,7 +411,7 @@ export default function ManagePage() {
       <Dialog open={showAddStudent} onOpenChange={setShowAddStudent}>
         <DialogContent className="max-w-[380px] w-[95%] bg-background border-border">
           <DialogHeader>
-            <DialogTitle>Add New Student</DialogTitle>
+            <DialogTitle>Add New Disciple</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <div className="space-y-2">
@@ -451,7 +451,7 @@ export default function ManagePage() {
             </div>
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowAddStudent(false)}>Cancel</Button>
-              <Button className="flex-1" onClick={handleAddStudent}>Add Student</Button>
+              <Button className="flex-1" onClick={handleAddStudent}>Add Disciple</Button>
             </div>
           </div>
         </DialogContent>
@@ -531,15 +531,15 @@ export default function ManagePage() {
       <AlertDialog open={!!confirmDeleteStudent} onOpenChange={(open) => !open && setConfirmDeleteStudent(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Student?</AlertDialogTitle>
+            <AlertDialogTitle>Remove Disciple?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove this student? This action cannot be undone and will delete their token balance.
+              Are you sure you want to remove this disciple? This action cannot be undone and will delete their token balance.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteStudent} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Remove Student
+              Remove Disciple
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

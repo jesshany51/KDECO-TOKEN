@@ -60,7 +60,7 @@ export default function BoothPage() {
     const finalAmount = form.type === "subtract" ? -amt : amt;
 
     if (form.type === "subtract" && selectedStudent && selectedStudent.current_tokens + finalAmount < 0) {
-      setErrors({ amount: `Not enough tokens. Student has ${selectedStudent.current_tokens} tokens.` });
+      setErrors({ amount: `Not enough tokens. Disciple has ${selectedStudent.current_tokens} tokens.` });
       return;
     }
 

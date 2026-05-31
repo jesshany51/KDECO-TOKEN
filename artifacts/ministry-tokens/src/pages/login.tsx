@@ -39,7 +39,7 @@ export default function Login() {
     if (ok) {
       setLocation("/student/dashboard");
     } else {
-      toast({ title: "Login Failed", description: "Student not found", variant: "destructive" });
+      toast({ title: "Login Failed", description: "Disciple not found", variant: "destructive" });
     }
   };
 
@@ -74,7 +74,7 @@ export default function Login() {
               </TabsTrigger>
               <TabsTrigger value="student" className="flex items-center gap-1 text-xs px-1">
                 <User className="w-3 h-3 flex-shrink-0" />
-                Student
+                Disciple
               </TabsTrigger>
               <TabsTrigger value="booth" className="flex items-center gap-1 text-xs px-1">
                 <ShoppingBag className="w-3 h-3 flex-shrink-0" />
@@ -104,16 +104,13 @@ export default function Login() {
                   />
                 </div>
                 <Button type="submit" className="w-full">Sign In as Leader</Button>
-                <div className="text-xs text-muted-foreground mt-4 text-center">
-                  Demo: Admin / Admin171312
-                </div>
               </form>
             </TabsContent>
 
             <TabsContent value="student">
               <form onSubmit={handleStudentLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="studentId">Student ID or Name</Label>
+                  <Label htmlFor="studentId">Disciple ID or Name</Label>
                   <Input
                     id="studentId"
                     placeholder="Enter ID or Name"
@@ -121,10 +118,7 @@ export default function Login() {
                     onChange={(e) => setStudentQuery(e.target.value)}
                   />
                 </div>
-                <Button type="submit" className="w-full">Sign In as Student</Button>
-                <div className="text-xs text-muted-foreground mt-4 text-center">
-                  Demo: John Wasfy
-                </div>
+                <Button type="submit" className="w-full">Sign In as Disciple</Button>
               </form>
             </TabsContent>
 
